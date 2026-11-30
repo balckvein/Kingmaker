@@ -28,15 +28,61 @@ function dangerOf(s, enemies) {
   const st = G.stats(s);
   let dmgTaken = 0, alive = enemies.filter((e) => e.hp > 0).map((e) => ({ ...e }));
   while (alive.length && dmgTaken < 999) {
-    for (let a = 0; a < st.attacks && alive.length; a++) {
+    for (const [mode, k] of [['weapon', st.strikes], ['spell', st.casts]]) for (let a = 0; a < k && alive.length; a++) {
       alive.sort((x, y) => x.hp - y.hp);
       const e = alive[0];
-      e.hp -= Math.max(G.expected(st, e, 'weapon'), G.expected(st, e, 'spell'));
+      e.hp -= G.expected(st, e, mode);
       if (e.hp <= 0) alive.shift();
     }
     for (const e of alive) dmgTaken += (1 - st.dodge) * Math.max(1, e.dmg - st.def);
   }
   return dmgTaken;
+}
+function hitAll(s) {
+  const st = G.stats(s);
+  for (;;) {
+    let best = null;
+    for (const u of s.units) for (const m of ['weapon', 'spell']) {
+      if (!G.canHit(s, u, m)) continue;
+      const v = G.expected(st, u, m) + (G.expected(st, u, m) >= u.hp ? 50 : 0);
+      if (!best || v > best.v) best = { v, m, id: u.id };
+    }
+    if (!best) return;
+    G.attack(s, best.m, best.id);
+    if (s.phase !== 'night') return;
+  }
+}
+function walkToward(s, goal, stopAt) {
+  const opts = G.reach(s);
+  let best = null, bd = G.cheb(s.hero, goal);
+  for (const path of Object.values(opts)) {
+    const end = path[path.length - 1], d = G.cheb(end, goal);
+    if (d >= stopAt && (d < bd || (d === bd && best && path.length < best.length))) { bd = d; best = path; }
+  }
+  if (best) for (const p of best) { const r = G.step(s, p.r, p.c); if (!r || r.revealed) break; }
+}
+function nightTurn(s, caution) {
+  const st = G.stats(s);
+  if (s.clear) {
+    if (!s.bossTried && (dangerOf(s, [G.makeBoss()]) < s.hp * 0.95 || s.day >= G.BOSS_MARCH_DAY)) G.challengeBoss(s);
+    else G.barDoor(s);
+    return;
+  }
+  const foes = s.units.filter((u) => u.kind === 'foe');
+  const home = G.isHome(s.hero.r, s.hero.c);
+  const incoming = foes.filter((u) => G.cheb(u, s.hero) <= 3).reduce((a, u) => a + Math.max(1, u.dmg - st.def), 0);
+  if ((s.hp < st.maxHp * caution * 0.4 || incoming >= s.hp) && !foes.some((u) => u.boss)) {
+    if (home) { G.barDoor(s); return; }
+    walkToward(s, G.HOME, 0);
+    if (G.isHome(s.hero.r, s.hero.c) && s.hp < st.maxHp * caution * 0.3) { G.barDoor(s); return; }
+    hitAll(s); if (s.phase === 'night') G.endTurn(s); return;
+  }
+  hitAll(s);
+  if (s.phase !== 'night') return;
+  const targets = s.units.slice().sort((a, b) => G.cheb(a, s.hero) - G.cheb(b, s.hero));
+  if (targets.length) walkToward(s, targets[0], targets[0].kind === 'foe' ? 1 : 0);
+  hitAll(s);
+  if (s.phase === 'night' && !s.clear) G.endTurn(s);
 }
 function play(seed, caution) {
   const s = G.newGame(seed);
@@ -61,18 +107,7 @@ function play(seed, caution) {
       const t = target(s);
       if (t && !s.reservedToday && !s.reserved.includes(t.id) && s.reserved.length < 3) G.reserve(s, t.id);
       G.endMerchant(s);
-    } else if (s.phase === 'night') {
-      if (s.blips.length) {
-        // the bot cannot see inside an unscouted blip: assume two average creatures
-        const guess = s.blips[0].scouted ? s.blips[0].enemies : s.blips[0].enemies.slice(0, 1).concat(s.blips[0].enemies.slice(0, 1));
-        if (dangerOf(s, guess) < s.hp * caution) G.engage(s); else G.retreat(s);
-      } else if (!s.bossTried && (dangerOf(s, [G.makeBoss()]) < s.hp * 0.95 || s.day >= G.BOSS_MARCH_DAY)) G.challengeBoss(s);
-      else G.retreat(s);
-    } else if (s.phase === 'combat') {
-      if (!s.combat.boss && dangerOf(s, s.combat.enemies) >= s.hp) { G.flee(s); continue; }
-      const b = G.bestAttack(s);
-      G.attack(s, b.mode, b.target);
-    }
+    } else if (s.phase === 'night') nightTurn(s, caution);
   }
   return s;
 }

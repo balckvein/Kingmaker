@@ -95,7 +95,7 @@
       gems: 0, kills: 0, owned: [], reserved: [], reservedToday: false,
       decks: {}, rows: {},
       hp: 20, house: HOUSE_MAX,
-      blips: [], combat: null, result: null, log: [],
+      units: [], queue: [], board: null, hero: null, turn: null, nextUnit: 1, clear: false, result: null, log: [],
     };
     for (const t of [1, 2, 3]) {
       s.decks[t] = shuffle(s, CARDS.filter((x) => x.tier === t).map((x) => x.id));
@@ -121,7 +121,9 @@
       if (f.def && (!st.armor || f.def > st.armor.def)) st.armor = { name: k.name, def: f.def };
     }
     st.def = st.armor ? st.armor.def : 0;
-    st.attacks = 1 + Math.floor(st.spd / 3);
+    st.moves = 2 + Math.floor(st.spd / 2);
+    st.strikes = 1 + Math.floor(st.spd / 4);
+    st.casts = 1 + Math.floor(st.wis / 4);
     st.dodge = Math.min(0.6, 0.06 * st.dex);
     st.scout = Math.floor(st.wis / 2);
     return st;
@@ -132,21 +134,6 @@
     const lo = Math.max(1, st.weapon.min + st.str - e.armor), hi = Math.max(1, st.weapon.max + st.str - e.armor);
     return hitChance(st, e) * (lo + hi) / 2;
   }
-  // Auto-fight choice: finish whoever dies soonest, with whichever attack does more.
-  function bestAttack(s) {
-    const st = stats(s);
-    let best = null;
-    s.combat.enemies.forEach((e, i) => {
-      if (e.hp <= 0) return;
-      for (const mode of ['weapon', 'spell']) {
-        const ex = expected(st, e, mode);
-        const score = e.hp / ex - e.dmg * 0.05;
-        if (!best || score < best.score) best = { mode, target: i, score };
-      }
-    });
-    return best;
-  }
-
   // ── economy ──
   const tokenCount = (s) => COLORS.reduce((n, k) => n + s.tokens[k], 0) + s.tokens.gold;
   function price(s, card) {
@@ -221,7 +208,57 @@
     return true;
   }
 
-  // ── night ──
+  // ── night: a 5×7 board of path cards. Portal on the top row, house on the bottom row. ──
+  const ROWS = 7, COLS = 5, PORTAL = { r: 0, c: 2 }, HOME = { r: 6, c: 2 }, SIGHT = 3, SPELL_RANGE = 3;
+  const DIRS4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+  const key = (r, c) => r * COLS + c;
+  const inside = (r, c) => r >= 0 && r < ROWS && c >= 0 && c < COLS;
+  const cheb = (a, b) => Math.max(Math.abs(a.r - b.r), Math.abs(a.c - b.c));
+  const isRock = (s, r, c) => s.board.rocks.includes(key(r, c));
+  const unitAt = (s, r, c) => s.units.find((u) => u.r === r && u.c === c);
+  const heroOn = (s, r, c) => s.hero.r === r && s.hero.c === c;
+  const isHome = (r, c) => r === HOME.r && c === HOME.c;
+  const living = (u) => (u.kind === 'blip' ? u.enemies.length : u.boss ? 0 : 1);
+
+  // Breadth-first distances over orthogonal steps from `from`, through tiles `ok` allows.
+  function bfs(from, ok) {
+    const dist = new Map([[key(from.r, from.c), 0]]), prev = new Map(), q = [[from.r, from.c]];
+    while (q.length) {
+      const [r, c] = q.shift(), d = dist.get(key(r, c));
+      for (const [dr, dc] of DIRS4) {
+        const nr = r + dr, nc = c + dc, k = key(nr, nc);
+        if (!inside(nr, nc) || dist.has(k) || !ok(nr, nc)) continue;
+        dist.set(k, d + 1); prev.set(k, key(r, c)); q.push([nr, nc]);
+      }
+    }
+    return { dist, prev };
+  }
+  // Line of sight: within SIGHT squares and no rock on the line between the two tile centres.
+  function sees(s, a, b) {
+    const n = cheb(a, b);
+    if (n > SIGHT) return false;
+    for (let i = 1; i < n * 4; i++) {
+      const t = i / (n * 4), r = Math.round(a.r + (b.r - a.r) * t), c = Math.round(a.c + (b.c - a.c) * t);
+      if (!(r === a.r && c === a.c) && !(r === b.r && c === b.c) && isRock(s, r, c)) return false;
+    }
+    return true;
+  }
+  const heroFree = (s) => (r, c) => !isRock(s, r, c) && !unitAt(s, r, c);
+  function reach(s) { // tiles the hero can walk to this turn, with the path to each
+    const { dist, prev } = bfs(s.hero, heroFree(s)), out = {};
+    for (const [k, d] of dist) {
+      if (d === 0 || d > s.turn.moves) continue;
+      const path = [];
+      for (let x = k; x !== key(s.hero.r, s.hero.c); x = prev.get(x)) path.unshift({ r: Math.floor(x / COLS), c: x % COLS });
+      out[k] = path;
+    }
+    return out;
+  }
+  function canHit(s, u, mode) {
+    if (!u || u.kind !== 'foe' || !s.turn || (mode === 'spell' ? s.turn.casts : s.turn.strikes) <= 0) return false;
+    return mode === 'spell' ? cheb(s.hero, u) <= SPELL_RANGE && sees(s, s.hero, u) : cheb(s.hero, u) <= 1;
+  }
+
   function makeEnemy(s, type, n) {
     const b = ENEMY_TYPES[type];
     const hp = Math.round(b.hp * (1 + 0.2 * (n - 1)));
@@ -230,91 +267,157 @@
       dodge: b.dodge + Math.floor((n - 1) / 5), spd: b.spd + Math.floor((n - 1) / 4) };
   }
   function makeBoss() {
-    return { type: 'boss', name: 'The Gatewright', hint: 'Master of the portal', hp: 120, maxHp: 120, dmg: 10, armor: 3, ward: 3, dodge: 2, spd: 4, boss: true };
+    return { type: 'boss', name: 'The Gatewright', hint: 'Master of the portal', hp: 120, maxHp: 120, dmg: 10, armor: 3, ward: 3, dodge: 2, spd: 1, boss: true };
   }
   const houseDmgPer = (n) => 1 + Math.floor((n - 1) / 5);
+  const stride = (u) => (u.kind === 'foe' && !u.boss && u.spd >= 2 ? 2 : 1);
+
+  function makeBoard(s) {
+    for (;;) {
+      const rocks = [];
+      while (rocks.length < 4) {
+        const r = rint(s, 1, ROWS - 2), c = rint(s, 0, COLS - 1), k = key(r, c);
+        if (!rocks.includes(k) && cheb({ r, c }, HOME) > 1 && cheb({ r, c }, PORTAL) > 1) rocks.push(k);
+      }
+      const { dist } = bfs(PORTAL, (r, c) => !rocks.includes(key(r, c)));
+      if (dist.size === ROWS * COLS - rocks.length) return { rocks };
+    }
+  }
+  function newTurn(s) {
+    const st = stats(s);
+    s.turn = { n: (s.turn ? s.turn.n : 0) + 1, moves: st.moves, strikes: st.strikes, casts: st.casts };
+  }
   function endMerchant(s) {
     if (s.phase !== 'merchant') return false;
     const n = s.day, st = stats(s);
     const count = Math.min(6, 2 + Math.floor(n / 3));
     const types = n >= 3 ? ['imp', 'ghoul', 'ironhide', 'wraith'] : ['imp', 'ghoul'];
     const sizes = n <= 3 ? [1, 1, 1, 2, 2, 3] : n <= 7 ? [1, 1, 2, 2, 3] : [1, 2, 2, 3, 3];
-    s.blips = [];
+    s.queue = [];
     for (let i = 0; i < count; i++) {
       const size = pick(s, sizes), enemies = [];
       for (let j = 0; j < size; j++) enemies.push(makeEnemy(s, pick(s, types), n));
-      s.blips.push({ enemies, scouted: i < st.scout });
+      s.queue.push({ enemies, scouted: i < st.scout });
     }
-    s.phase = 'night'; s.bossTried = false;
-    say(s, 'Night ' + n + '. ' + count + ' shapes drift out of the portal.' + (n >= BOSS_MARCH_DAY ? ' The Gatewright marches with them.' : ''), 'phase');
+    s.board = makeBoard(s); s.units = []; s.hero = { ...HOME }; s.turn = null; s.clear = false; s.bossTried = false;
+    s.phase = 'night';
+    say(s, 'Night ' + n + '. The portal stirs: ' + count + ' shapes will come through.' + (n >= BOSS_MARCH_DAY ? ' The Gatewright marches with them.' : ''), 'phase');
+    newTurn(s); spawn(s);
     return true;
   }
-  function startCombat(s, enemies, isBoss) {
-    const st = stats(s);
-    s.combat = { enemies, attacksLeft: st.attacks, boss: !!isBoss, round: 1 };
-    s.phase = 'combat';
-    say(s, (isBoss ? 'You stand before ' : 'In sight: ') + enemies.map((e) => e.name).join(', ') + '.', 'bad');
-    const fast = enemies.filter((e) => e.spd > st.spd);
-    if (fast.length) { say(s, 'Too quick for you — ' + fast.length + ' strike first.'); enemiesStrike(s, fast); }
+  function spawn(s) {
+    if (!s.queue.length || unitAt(s, PORTAL.r, PORTAL.c) || heroOn(s, PORTAL.r, PORTAL.c)) return;
+    const b = s.queue.shift();
+    s.units.push({ id: 'u' + s.nextUnit++, kind: 'blip', r: PORTAL.r, c: PORTAL.c, enemies: b.enemies, scouted: b.scouted });
+    say(s, 'A blip slides out of the portal.');
+    reveal(s);
   }
-  function engage(s) {
-    if (s.phase !== 'night' || !s.blips.length) return false;
-    startCombat(s, s.blips[0].enemies, false); return true;
+  // Any blip the hero can see resolves into the creatures it was hiding.
+  function reveal(s) {
+    for (const u of s.units.slice()) {
+      if (u.kind !== 'blip' || !sees(s, s.hero, u)) continue;
+      s.units.splice(s.units.indexOf(u), 1);
+      const spots = [...bfs(u, (r, c) => !isRock(s, r, c) && !unitAt(s, r, c) && !heroOn(s, r, c)).dist.keys()];
+      u.enemies.forEach((e, i) => {
+        if (i >= spots.length) return;
+        s.units.push({ id: 'u' + s.nextUnit++, kind: 'foe', r: Math.floor(spots[i] / COLS), c: spots[i] % COLS, ...e });
+      });
+      say(s, 'In sight: ' + u.enemies.map((e) => e.name).join(', ') + '.', 'bad');
+    }
+  }
+  function step(s, r, c) {
+    if (s.phase !== 'night' || !s.turn || s.turn.moves <= 0 || cheb(s.hero, { r, c }) !== 1 ||
+      (r !== s.hero.r && c !== s.hero.c) || !inside(r, c) || isRock(s, r, c) || unitAt(s, r, c)) return false;
+    const before = s.units.length;
+    s.hero = { r, c }; s.turn.moves--;
+    reveal(s);
+    return { ok: true, revealed: s.units.filter((u) => u.kind === 'foe').length > 0 && s.units.length !== before };
+  }
+  function attack(s, mode, id) {
+    const u = s.units.find((x) => x.id === id);
+    if (s.phase !== 'night' || !canHit(s, u, mode)) return false;
+    const st = stats(s);
+    if (mode === 'spell') s.turn.casts--; else s.turn.strikes--;
+    if (mode === 'spell') {
+      const d = Math.max(1, st.spell.dmg + st.wis - u.ward);
+      u.hp -= d; say(s, st.spell.name + ' burns the ' + u.name + ' for ' + d + '.', 'good');
+    } else if (rnd(s) < hitChance(st, u)) {
+      const d = Math.max(1, rint(s, st.weapon.min, st.weapon.max) + st.str - u.armor);
+      u.hp -= d; say(s, st.weapon.name + ' hits the ' + u.name + ' for ' + d + '.', 'good');
+    } else say(s, 'Your ' + st.weapon.name + ' misses the ' + u.name + '.');
+    s.lastHit = { id, t: s.log.length };
+    if (u.hp <= 0) {
+      s.units.splice(s.units.indexOf(u), 1);
+      if (u.boss) { s.phase = 'over'; s.result = 'win'; say(s, 'The Gatewright falls and the portal folds shut. Your land is safe.', 'phase'); return true; }
+      s.gems++; s.kills++;
+      say(s, u.name + ' dies and leaves a soul gem.', 'good');
+      checkClear(s);
+    }
+    return true;
+  }
+  function checkClear(s) {
+    if (!s.clear && !s.queue.length && !s.units.length) { s.clear = true; say(s, 'The path is quiet. The portal still hums.', 'phase'); }
+  }
+  // The horde's turn: every creature closes on the hero and strikes; blips creep toward the house.
+  function endTurn(s) {
+    if (s.phase !== 'night' || !s.turn) return false;
+    const st = stats(s);
+    const order = s.units.slice().sort((a, b) => (a.kind === 'blip') - (b.kind === 'blip') || cheb(a, s.hero) - cheb(b, s.hero));
+    for (const u of order) {
+      if (!s.units.includes(u) || s.phase !== 'night') continue;
+      const goal = u.kind === 'blip' ? HOME : s.hero;
+      const ok = (r, c) => !isRock(s, r, c) && (!unitAt(s, r, c) || unitAt(s, r, c) === u) && (u.kind !== 'blip' || !heroOn(s, r, c));
+      for (let m = 0; m < stride(u); m++) {
+        if (u.kind === 'foe' && cheb(u, s.hero) <= 1) break;
+        const { dist } = bfs(goal, (r, c) => ok(r, c) || (r === goal.r && c === goal.c));
+        let best = null, bd = dist.get(key(u.r, u.c)) ?? 99;
+        for (const [dr, dc] of DIRS4) {
+          const nr = u.r + dr, nc = u.c + dc;
+          if (!inside(nr, nc) || !ok(nr, nc) || heroOn(s, nr, nc)) continue;
+          const d = dist.get(key(nr, nc)) ?? 99;
+          if (d < bd) { bd = d; best = [nr, nc]; }
+        }
+        if (!best) break;
+        u.r = best[0]; u.c = best[1];
+        if (u.kind === 'blip' && isHome(u.r, u.c)) {
+          const d = u.enemies.length * houseDmgPer(s.day);
+          s.house = Math.max(0, s.house - d);
+          s.units.splice(s.units.indexOf(u), 1);
+          say(s, 'Something forces the shutters and batters the house for ' + d + ', then slinks off.', 'bad');
+          if (s.house <= 0) return endNight(s), true;
+          checkClear(s);
+          break;
+        }
+      }
+      if (u.kind === 'foe' && s.units.includes(u) && cheb(u, s.hero) <= 1) {
+        if (rnd(s) < st.dodge) say(s, 'You dodge the ' + u.name + '.');
+        else {
+          const d = Math.max(1, u.dmg - st.def);
+          s.hp = Math.max(0, s.hp - d); say(s, u.name + ' hits you for ' + d + '.', 'bad');
+          if (s.hp <= 0) return knockout(s), true;
+        }
+      }
+    }
+    reveal(s);
+    spawn(s);
+    newTurn(s);
+    checkClear(s);
+    return true;
   }
   function challengeBoss(s) {
-    if (s.phase !== 'night' || s.blips.length || s.bossTried) return false;
-    s.bossTried = true;
-    startCombat(s, [makeBoss()], true); return true;
-  }
-  function enemiesStrike(s, list) {
-    const st = stats(s);
-    for (const e of list) {
-      if (e.hp <= 0 || s.hp <= 0) continue;
-      if (rnd(s) < st.dodge) { say(s, 'You dodge the ' + e.name + '.'); continue; }
-      const d = Math.max(1, e.dmg - st.def);
-      s.hp = Math.max(0, s.hp - d);
-      say(s, e.name + ' hits you for ' + d + '.', 'bad');
-    }
-    if (s.hp <= 0) knockout(s);
-  }
-  function attack(s, mode, target) {
-    if (s.phase !== 'combat') return false;
-    const cb = s.combat, e = cb.enemies[target], st = stats(s);
-    if (!e || e.hp <= 0) return false;
-    if (mode === 'spell') {
-      const d = Math.max(1, st.spell.dmg + st.wis - e.ward);
-      e.hp -= d; say(s, st.spell.name + ' burns the ' + e.name + ' for ' + d + '.', 'good');
-    } else if (rnd(s) < hitChance(st, e)) {
-      const d = Math.max(1, rint(s, st.weapon.min, st.weapon.max) + st.str - e.armor);
-      e.hp -= d; say(s, st.weapon.name + ' hits the ' + e.name + ' for ' + d + '.', 'good');
-    } else say(s, 'Your ' + st.weapon.name + ' misses the ' + e.name + '.');
-    if (e.hp <= 0) {
-      e.hp = 0;
-      if (e.boss) {
-        s.combat = null; s.phase = 'over'; s.result = 'win';
-        say(s, 'The Gatewright falls and the portal folds shut. Your land is safe.', 'phase');
-        return true;
-      }
-      s.gems++; s.kills++;
-      say(s, e.name + ' dies and leaves a soul gem.', 'good');
-    }
-    if (cb.enemies.every((x) => x.hp <= 0)) {
-      s.blips.shift(); s.combat = null; s.phase = 'night';
-      return true;
-    }
-    if (--cb.attacksLeft <= 0) {
-      enemiesStrike(s, cb.enemies);
-      if (s.phase === 'combat') { cb.attacksLeft = st.attacks; cb.round++; }
-    }
+    if (s.phase !== 'night' || !s.clear || s.bossTried) return false;
+    s.bossTried = true; s.clear = false;
+    const spot = heroOn(s, PORTAL.r, PORTAL.c) ? { r: 1, c: 2 } : PORTAL;
+    s.units.push({ id: 'u' + s.nextUnit++, kind: 'foe', r: spot.r, c: spot.c, ...makeBoss() });
+    say(s, 'The Gatewright steps out of the portal.', 'bad');
     return true;
   }
-  // Everything still standing outside takes it out on the house.
+  // Everything still out there takes it out on the house.
   function ransack(s, extra) {
-    const n = s.blips.reduce((a, b) => a + b.enemies.filter((e) => e.hp > 0).length, 0);
+    const n = s.units.reduce((a, u) => a + living(u), 0); // blips still in the portal stay there at dawn
     let d = n * houseDmgPer(s.day) + (extra || 0);
     if (s.day >= BOSS_MARCH_DAY) d += BOSS_HOUSE_DMG;
     if (d > 0) { s.house = Math.max(0, s.house - d); say(s, 'The horde batters your house for ' + d + '.', 'bad'); }
-    s.blips = []; s.combat = null;
     endNight(s);
   }
   function knockout(s) {
@@ -322,20 +425,13 @@
     s.hp = Math.ceil(stats(s).maxHp / 2) - stats(s).rec; // dawn recovery brings this back to half
     ransack(s, 2);
   }
-  function flee(s) {
-    if (s.phase !== 'combat') return false;
-    const st = stats(s), fast = s.combat.enemies.filter((e) => e.hp > 0 && e.spd > st.spd);
-    say(s, 'You break for the door.');
-    if (fast.length) enemiesStrike(s, fast);
-    if (s.phase === 'combat') ransack(s, 0);
-    return true;
-  }
-  function retreat(s) {
-    if (s.phase !== 'night') return false;
-    say(s, s.blips.length ? 'You bar the door and wait for dawn.' : 'You head home.');
+  function barDoor(s) {
+    if (s.phase !== 'night' || !(s.clear || isHome(s.hero.r, s.hero.c))) return false;
+    say(s, s.clear ? 'You head home to bed.' : 'You bar the door and wait for dawn.');
     ransack(s, 0); return true;
   }
   function endNight(s) {
+    s.units = []; s.queue = []; s.turn = null; s.clear = false;
     if (s.house <= 0) {
       s.phase = 'over'; s.result = 'lose';
       say(s, 'The house comes down. The horde has your land.', 'phase');
@@ -348,7 +444,8 @@
   }
 
   const api = { COLORS, CARDS, CARD_BY_ID, ENEMY_TYPES, TOKEN_CAP, HOUSE_MAX, REPAIR, BOSS_MARCH_DAY, BOSS_HOUSE_DMG,
-    newGame, stats, hitChance, expected, bestAttack, tokenCount, price, gatherOk, gather, repair, skipGather,
-    buy, reserve, endMerchant, engage, challengeBoss, attack, flee, retreat, houseDmgPer, makeBoss };
+    ROWS, COLS, PORTAL, HOME, SIGHT, SPELL_RANGE, key, cheb, sees, reach, canHit, isRock, unitAt, isHome,
+    newGame, stats, hitChance, expected, tokenCount, price, gatherOk, gather, repair, skipGather,
+    buy, reserve, endMerchant, step, attack, endTurn, challengeBoss, barDoor, houseDmgPer, makeBoss };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.HH = api;
 })(typeof self !== 'undefined' ? self : this);
