@@ -23,7 +23,7 @@
       const a = G.attrs(p), active = i === S.cur && !S.over;
       return `<div class="hero ${active ? 'active' : ''}">
         <div class="top"><span class="ava c-${p.color}">${esc(p.name[0] || '?')}</span>
-          <div style="min-width:0"><div class="name">${esc(p.name)}</div><div class="sub">${active ? (p.bot ? 'thinking…' : 'your turn') : p.bot ? 'computer' : 'hero'}</div></div>
+          <div style="min-width:0"><div class="name">${esc(p.name)}</div><div class="sub">${active ? (p.bot ? 'thinking…' : 'your turn') : p.bot ? 'computer' : 'hero'}${i === S.start && !S.over ? ' · <span class="first">first this round</span>' : ''}</div></div>
           <span class="score"><small title="Portal Stones">${G.stones(p) ? `<i class="stonei"></i>${G.stones(p)}` : ''}</small><span style="display:flex;align-items:center;gap:6px"><i class="gemi"></i><span class="num">${G.gems(p)}</span></span></span></div>
         <div class="attrs">${G.ATTRS.map((k) => `<div class="c-${k}"><b class="num">${a[k]}</b><span>${AB[k]}</span></div>`).join('')}</div>
         <div class="coins">${[...G.COLORS, 'gold'].map((k) => chip(k, p.tokens[k], p.tokens[k] ? '' : 'zero')).join('')}
@@ -246,7 +246,7 @@
   function start(data) {
     S = data && data.state;
     if (!S) { try { S = JSON.parse(localStorage.getItem(SAVE)); } catch (e) { S = null; } }
-    if (!S || !S.players || !S.supply) {
+    if (!S || !S.players || !S.supply || S.start === undefined) {
       // open on a sample game so the table is never empty; the setup sheet sits on top
       S = G.newGame({ seed: 12, heroes: [{ name: 'Bryn' }, { name: 'Ash', bot: true }, { name: 'Corra', bot: true }] });
       showSetup = true;

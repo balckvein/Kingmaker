@@ -110,8 +110,7 @@
     s.shopDeck = shuffle(s, CARDS.filter((c) => c.kind === 'gear').map((c) => c.id));
     s.shop = s.shopDeck.splice(0, 4);
     s.mercRow = shuffle(s, CARDS.filter((c) => c.kind === 'merc').map((c) => c.id)).slice(0, n + 1);
-    // In 3–4 player games later seats start with coins: seat 2 gets 1, seat 3 gets 2, seat 4 gets 3 (different colours).
-    if (n >= 3) s.players.forEach((p, i) => { for (const k of shuffle(s, COLORS.slice()).slice(0, i)) { p.tokens[k]++; s.supply[k]--; } });
+    s.start = 0; // the first player of the round; it passes to the left every round so no seat always goes first
     if (s.ending === 'quest') { const keys = ['seal', 'stone', 'blades', 'paths', 'rounded']; s.quest = keys[Math.floor(rnd(s) * keys.length)]; }
     else s.quest = s.ending;
     if (QUESTS[s.quest].battle) { const a = shuffle(s, ATTRS.slice()); s.gatewright = { [a[0]]: 7, [a[1]]: 5, [a[2]]: 4 }; }
@@ -277,9 +276,11 @@
     }
     s.turn++;
     s.cur = (s.cur + 1) % s.players.length;
-    if (s.cur === 0) {
+    if (s.cur === s.start) {
       s.round++;
       if (s.finalRound) return finish(s), true;
+      s.start = (s.start + 1) % s.players.length; s.cur = s.start;
+      say(s, s.players[s.cur].name + ' goes first this round.');
     }
     return true;
   }

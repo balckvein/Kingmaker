@@ -44,6 +44,8 @@ button:focus-visible { outline: 3px solid var(--brass); outline-offset: 2px; }
 .coins { display: flex; gap: 3px; align-items: center; }
 .held { margin-left: auto; display: flex; gap: 2px; align-items: center; }
 .held i { width: 12px; height: 17px; border-radius: 2px; background: repeating-linear-gradient(45deg, #3a2414 0 3px, #2f1c0f 3px 6px); border: 1px solid var(--brass); }
+  .first { color: var(--brass); }
+.hero.active .first { color: #8a5a00; }
 .done { font-size: 10px; font-weight: 800; color: #fff; background: #6a2c99; border-radius: 99px; padding: 1px 7px; }
 
 /* chips */
