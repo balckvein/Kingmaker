@@ -57,15 +57,15 @@
       const a = G.attrs(p), active = i === S.cur && !S.over;
       const marks = (i === S.start && !S.over ? `<span class="mark first" title="First this round">${IC.first}</span>` : '') +
         (p.bot ? `<span class="mark" title="Computer">${IC.bot}</span>` : '') +
-        (active && p.bot ? `<span class="mark spin" title="Thinking">${IC.wait}</span>` : '');
+        (active && p.bot ? `<span class="mark spin" title="Thinking">${IC.wait}</span>` : '') +
+        (p.doneAt !== null ? `<span class="mark done" title="Quest complete">${IC.portal}</span>` : '') +
+        (p.mercs.length ? `<span class="mercn" title="Mercenaries">${IC.merc}${p.mercs.length}</span>` : '');
       return `<div class="hero ${active ? 'active' : ''}">
         <div class="top">${ava(p)}<div class="name">${esc(p.name)}</div>${marks}
           <span class="score">${G.stones(p) ? stone(G.stones(p)) : ''}${gem(G.gems(p))}</span></div>
         <div class="attrs">${G.ATTRS.map((k) => `<div class="c-${k}" title="${ATTR_NAME[k]}">${IC[k]}<b class="num">${a[k]}</b></div>`).join('')}</div>
         <div class="coins">${[...G.COLORS, 'gold'].map((k) => chip(k, p.tokens[k], p.tokens[k] ? '' : 'zero')).join('')}
           <span class="held" title="${p.held.length} held">${'<i></i>'.repeat(p.held.length)}</span></div>
-        ${p.doneAt !== null || p.mercs.length ? `<div class="coins">${p.doneAt !== null ? `<span class="done" title="Quest complete">${IC.portal}${IC.check}</span>` : ''}
-          <span class="mercn" title="Mercenaries">${p.mercs.length ? IC.merc + p.mercs.length : ''}</span></div>` : ''}
       </div>`;
     }).join('');
   }
@@ -231,7 +231,7 @@
   }
 
   // ── render ──
-  let showSetup = false, hideEnd = false;
+  let showSetup = false, hideEnd = false, tab = 'merc';
   function render() {
     $('heroes').innerHTML = heroes();
     $('rows').innerHTML = rows();
@@ -241,6 +241,8 @@
     $('myheld').innerHTML = myHeld();
     $('heldlabel').innerHTML = `${IC.hold}${ava(me())}`;
     $('merclabel').innerHTML = IC.merc;
+    $('tabs').innerHTML = `<button data-act="tab" data-t="merc" aria-pressed="${tab === 'merc'}" aria-label="Mercenaries">${IC.merc}<b>${S.mercRow.length}</b></button><button data-act="tab" data-t="held" aria-pressed="${tab === 'held'}" aria-label="Held cards">${IC.hold}<b>${me().held.length}</b></button>`;
+    $('side').dataset.tab = tab;
     $('turnbar').innerHTML = turnbar();
     $('overlay').innerHTML = showSetup ? setupSheet() : S.over && !hideEnd ? endSheet() : '';
     try { localStorage.setItem(SAVE, JSON.stringify(S)); } catch (e) { /* optional */ }
@@ -275,6 +277,7 @@
     }
     if (a === 'setup' || a === 'new') { showSetup = true; return render(); }
     if (a === 'look') { hideEnd = true; return render(); }
+    if (a === 'tab') { tab = b.dataset.t; return render(); }
     if (!human()) return;
     if (a === 'coin') {
       const k = b.dataset.k, n = coins.filter((x) => x === k).length;
@@ -294,11 +297,18 @@
   });
   function readNames() { for (let i = 0; i < setup.n; i++) { const el = $('name' + i); if (el) setup.names[i] = el.value; } }
 
+  // Phones get their own smaller table (800×380) so everything is drawn about twice as large on screen.
   function fit() {
-    const k = Math.min(innerWidth / 1280, innerHeight / 720);
-    $('stage').style.transform = `translate(-50%, -50%) scale(${k})`;
+    const box = document.querySelector('.fit'), w = box.clientWidth, h = box.clientHeight;
+    const phone = h < 560 || w < 960;
+    document.body.classList.toggle('phone', phone);
+    // On a phone the table is 380 tall and as wide as the screen's shape allows, so nothing is wasted at the sides.
+    const H = phone ? 380 : 720, W = phone ? Math.max(760, Math.min(1000, Math.round((H * w) / h))) : 1280;
+    $('stage').style.width = phone ? W + 'px' : '';
+    $('stage').style.transform = `translate(-50%, -50%) scale(${Math.min(w / W, h / H)})`;
   }
   addEventListener('resize', fit);
+  addEventListener('orientationchange', () => setTimeout(fit, 250));
 
   function start(data) {
     S = data && data.state;

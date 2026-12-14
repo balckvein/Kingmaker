@@ -180,7 +180,7 @@ svg { display: block; }
 .mark.first { color: var(--brass); }
 .hero .score { font-size: 32px; gap: 10px; }
 .hero .score .gemn:first-child:not(:last-child) { font-size: 22px; }
-.mercn { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; font: 600 20px var(--display); }
+.mercn { display: inline-flex; align-items: center; gap: 4px; font: 600 20px var(--display); }
 .mercn svg { width: 20px; height: 20px; }
 .done { display: inline-flex; gap: 2px; align-items: center; padding: 2px 7px; }
 .done svg { width: 16px; height: 16px; }
@@ -238,3 +238,112 @@ b.no { font: 800 24px var(--body); }
 .podium .gemn svg { width: 20px; height: 20px; }
 .sheet h2 { display: flex; align-items: center; gap: 10px; } .sheet h2 svg { width: 36px; height: 36px; }
 .sheet .go svg { width: 22px; height: 22px; }
+
+.tabs { display: none; }
+.hero .mark.done { color: #b36bff; }
+
+/* ── phone (landscape): its own 800×380 table, no card names, tabs for mercenaries / held cards ── */
+.phone { padding-left: max(4px, env(safe-area-inset-left, 0px)); padding-right: max(4px, env(safe-area-inset-right, 0px)); }
+.phone .stage { width: 800px; height: 380px; grid-template-columns: 156px 1fr 206px; gap: 6px; padding: 6px; border-radius: 10px; }
+.phone .heroes { gap: 4px; }
+.phone .titlebar .title { font-size: 15px; }
+.phone .linkbtn { font-size: 12px; }
+.phone #heroes { gap: 4px !important; }
+.phone .hero { padding: 4px 5px; gap: 3px; border-radius: 7px; }
+.phone .hero.active { border-width: 2px; box-shadow: 0 0 0 2px #d8a94455; }
+.phone .hero .top { gap: 4px; }
+.phone .hero .name { display: none; }
+.phone .ava { width: 22px; height: 22px; font-size: 13px; }
+.phone .mark { width: 14px; height: 14px; }
+.phone .mercn { font-size: 14px; gap: 2px; } .phone .mercn svg { width: 14px; height: 14px; }
+.phone .hero .score { font-size: 20px; gap: 5px; }
+.phone .hero .score .gemn:first-child:not(:last-child) { font-size: 15px; }
+.phone .gemi { width: 10px; height: 10px; }
+.phone .stonei { width: 12px; height: 14px; }
+.phone .attrs { gap: 2px; }
+.phone .attrs div { flex-direction: row; justify-content: center; padding: 1px 0; border-radius: 4px; }
+.phone .attrs svg { display: none; }
+.phone .attrs b { font-size: 16px; line-height: 1.15; }
+.phone .chip { width: 19px; height: 19px; } .phone .chip::after { inset: 2px; } .phone .chip b { font-size: 11px; }
+.phone .held i { width: 9px; height: 13px; }
+.phone .centre { grid-template-columns: 1fr 50px; gap: 6px; }
+.phone .felt { padding: 5px; border-radius: 9px; }
+.phone .rows { gap: 5px; }
+.phone .crow { grid-template-columns: 24px repeat(4, 1fr); gap: 5px; }
+.phone .deck { gap: 3px; border-width: 1.5px; border-radius: 5px; }
+.phone .deck svg { width: 15px; height: 15px; }
+.phone .deck .num { font-size: 13px; }
+.phone .deck .pips i { width: 5px; height: 5px; }
+.phone .deck .pips { gap: 3px; }
+.phone .card { padding: 3px 4px; border-radius: 6px; gap: 2px; }
+.phone .card .nm, .phone .mob::before { display: none; }
+.phone .pts { font-size: 22px; min-height: 22px; gap: 3px; }
+.phone .pts .gemi { width: 12px; height: 12px; }
+.phone .stonei.big { width: 13px; height: 15px; }
+.phone .loot { font-size: 14px; padding: 0 3px 0 4px; gap: 1px; border-radius: 4px; }
+.phone .loot svg { width: 13px; height: 13px; }
+.phone .reqs { flex-direction: row; flex-wrap: wrap; gap: 3px; }
+.phone .pill { font-size: 16px; padding: 1px 6px 1px 4px; gap: 2px; }
+.phone .pill svg { width: 14px; height: 14px; }
+.phone .gearc .tp svg { width: 15px; height: 15px; }
+.phone .gearc .fx { gap: 1px; }
+.phone .gearc .cost { gap: 2px; }
+.phone .free svg { width: 18px; height: 18px; }
+.phone .bank { padding: 4px 1px; gap: 2px; }
+.phone .pile { width: 36px; height: 40px; }
+.phone .pile .chip { width: 36px; height: 36px; } .phone .pile .chip::after { inset: 4px; } .phone .pile .chip b { font-size: 15px; }
+.phone .stack { gap: 1px; padding: 1px; }
+.phone .stack .sym, .phone .stack .sym svg { width: 12px; height: 12px; }
+.phone .stack .pick { font-size: 12px; padding: 0 5px; }
+.phone .side { gap: 5px; }
+.phone .quest { flex-direction: row; align-items: center; flex-wrap: wrap; padding: 4px 7px; gap: 4px 8px; border-radius: 8px; border-width: 1.5px; }
+.phone .qhead .nm { display: none; }
+.phone .qhead svg { width: 18px; height: 18px; }
+.phone .formula { font-size: 18px; gap: 4px; }
+.phone .formula.small { font-size: 14px; }
+.phone .formula > svg, .phone .formula .op svg { width: 14px; height: 14px; }
+.phone .formula .chip { width: 21px; height: 21px; } .phone .formula .chip b { font-size: 11px; }
+.phone .quest .pill { font-size: 12px; }
+.phone .tabs { display: flex; gap: 4px; }
+.phone .tabs button { flex: 1; display: flex; align-items: center; justify-content: center; gap: 5px; border: 1px solid #ffffff22; border-radius: 7px; background: #0000004a; color: var(--soft); padding: 3px; font: 800 14px var(--body); }
+.phone .tabs button svg { width: 17px; height: 17px; }
+.phone .tabs button[aria-pressed='true'] { background: var(--card); color: var(--ink); }
+.phone .side[data-tab='merc'] #heldwrap, .phone .side[data-tab='held'] #mercwrap { display: none; }
+.phone .sidehead { display: none; }
+.phone .mercs { grid-template-columns: 1fr; gap: 3px; }
+.phone .merc { flex-direction: row; align-items: center; padding: 2px 5px; gap: 4px; border-radius: 6px; }
+.phone .merc .t { gap: 3px; flex: none; }
+.phone .merc .nm { display: none; }
+.phone .merc .f { width: 18px; height: 18px; font-size: 11px; }
+.phone .merc .rq { gap: 2px; flex: 1; }
+.phone .merc .pill { font-size: 12px; padding: 0 4px 0 2px; } .phone .merc .pill svg { width: 11px; height: 11px; }
+.phone .myheld { gap: 4px; }
+.phone .mini { height: 44px; padding: 3px 5px; }
+.phone .mini .nm { font-size: 12px; }
+.phone .mini .row1 { font-size: 14px; gap: 3px; }
+.phone .turnbar { padding: 5px 7px; gap: 3px; border-radius: 8px; }
+.phone .turnbar .rnd { font-size: 14px; } .phone .turnbar .rnd svg { width: 13px; height: 13px; }
+.phone .turnbar .what { min-height: 24px; gap: 5px; }
+.phone .turnbar .what > svg { width: 18px; height: 18px; }
+.phone .turnbar .what .chip { width: 22px; height: 22px; }
+.phone .evn { font-size: 15px; }
+.phone .turnbar .why { min-height: 22px; }
+.phone .btns { gap: 4px; }
+.phone .btn { padding: 7px 3px; font-size: 14px; gap: 3px; }
+.phone .btn svg { width: 15px; height: 15px; }
+.phone .btn.icon { flex: 0 0 34px; }
+.phone .log { padding-top: 3px; gap: 2px; }
+.phone .ev:nth-child(n+2) { display: none; }
+.phone .ev { gap: 4px; } .phone .ev .ava { width: 18px; height: 18px; font-size: 11px; } .phone .ev .evn { font-size: 13px; } .phone .ev .chip { width: 16px; height: 16px; }
+.phone .sheet { width: 770px; padding: 10px 14px; gap: 7px; border-radius: 10px; }
+.phone .sheet h2 { font-size: 24px; } .phone .sheet h2 svg { width: 24px; height: 24px; }
+.phone .seats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
+.phone .seat { padding: 3px 6px; gap: 6px; }
+.phone .seat input { font-size: 15px; padding: 3px 6px; }
+.phone .seg button { padding: 4px 8px; font-size: 13px; }
+.phone .endings { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.phone .endings button { font-size: 13px; padding: 5px 8px; }
+.phone .sheet .go { padding: 7px 18px; font-size: 16px; }
+.phone .podium { gap: 4px; } .phone .podium div { padding: 5px 10px; font-size: 16px; } .phone .podium .gemn { font-size: 17px; }
+.phone .merc .gemn { font-size: 15px; gap: 3px; margin-left: 0; }
+.phone .gearc .cost .chip { width: 22px; height: 22px; } .phone .gearc .cost .chip b { font-size: 12px; }
