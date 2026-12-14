@@ -66,10 +66,10 @@
     for (const t of [3, 2, 1]) {
       const left = S.decks[t].length;
       h += `<div class="crow"><button class="deck ${left ? '' : 'empty'} ${sel === 'deck' + t ? 'sel' : ''}" data-act="pick" data-id="deck${t}" aria-label="${ROW_NAME[t]} deck">
-        <span>${'◆'.repeat(t)}</span><span class="d">${ROW_NAME[t]}</span><span class="num">${left}</span></button>
+        <span class="d">${ROW_NAME[t]}</span><span class="num">${left}</span></button>
         ${S.rows[t].map((id) => mobCard(id)).join('')}${'<span class="slot"></span>'.repeat(4 - S.rows[t].length)}</div>`;
     }
-    h += `<div class="crow"><div class="deck gear"><span>✦</span><span class="d">Merchant</span><span class="num">${S.shopDeck.length}</span></div>
+    h += `<div class="crow"><div class="deck gear"><span class="d">Merchant</span><span class="num">${S.shopDeck.length}</span></div>
       ${S.shop.map((id) => gearCard(id)).join('')}${'<span class="slot"></span>'.repeat(4 - S.shop.length)}</div>`;
     return h;
   }
@@ -138,10 +138,10 @@
       btns += '<button class="btn" data-act="clear">Cancel</button>';
     } else {
       what = `${esc(p.name)}, your turn`;
-      why = 'Take coins from the bank, or tap one card to hunt, buy or hold it. One action per turn.';
+      why = 'Take coins, or tap one card to hunt, buy or hold it.';
       if (!G.legalMoves(S).length) btns = '<button class="btn" data-act="pass">Pass</button>';
     }
-    const log = S.log.slice(-3).reverse().map((l) => `<span class="${l.kind}">${esc(l.text)}</span>`).join('');
+    const log = S.log.slice(-2).reverse().map((l) => `<span class="${l.kind}">${esc(l.text)}</span>`).join('');
     return `<span class="label">${S.finalRound && !S.over ? 'Final round · ' : ''}Round ${S.round}</span><span class="what">${what}</span><span class="why">${why}</span>
       ${btns ? `<div class="btns">${btns}</div>` : ''}<div class="log">${log}</div>`;
   }
