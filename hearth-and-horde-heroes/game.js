@@ -1,0 +1,363 @@
+/* Hearth & Horde: Heroes — rules engine for 2–4 heroes racing to shut the portal.
+   No DOM, no dice. Browser: window.HHH. Node: module.exports (see sim.js). */
+(function (root) {
+  'use strict';
+
+  const ATTRS = ['str', 'dex', 'spd', 'wis', 'hp'];
+  const COLORS = ['iron', 'hide', 'feather', 'rune', 'grain'];
+  const COIN_OF = { str: 'iron', dex: 'hide', spd: 'feather', wis: 'rune', hp: 'grain' };
+  const ATTR_OF = { iron: 'str', hide: 'dex', feather: 'spd', rune: 'wis', grain: 'hp' };
+  const SUPPLY = { 2: 4, 3: 5, 4: 7 }, GOLD = 5;
+  const PURSE = 10, HOLD_MAX = 3, START = 1, MERC_GEMS = 3;
+  const RALLY_MAX = 2, RALLY_COST = 2;   // coins can cover up to 2 missing points on a hunt, 2 coins per point
+
+  // ── card lists (fixed; only the shuffle changes between games) ──
+  let gs = 7331;
+  const grand = () => { gs = (Math.imul(gs, 1103515245) + 12345) >>> 0; return gs / 4294967296; };
+  function gshuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(grand() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+  // [requirement amounts over different attributes, portal gems]
+  const SHAPES = {
+    1: [[[2], 0], [[1, 1], 0], [[3], 0], [[2, 1], 0], [[1, 1, 1], 0], [[2, 2], 0], [[1, 1, 1, 1], 0], [[4], 1], [[3, 2], 1], [[2, 1, 1], 0]],
+    2: [[[5], 2], [[3, 3], 1], [[4, 2], 1], [[3, 2, 2], 1], [[5, 3], 2], [[4, 4], 2], [[6], 3], [[3, 3, 2], 2], [[4, 2, 2], 1], [[2, 2, 2, 2], 2]],
+    // Horrors lean on one or two attributes so that very different builds can each find one they match.
+    3: [[[7], 4], [[6, 3], 4], [[5, 5], 4], [[7, 3], 5], [[4, 4, 4], 4], [[6, 4], 4], [[8], 5], [[5, 3, 3], 3], [[6, 6], 5], [[7, 2], 4], [[5, 4], 3], [[6, 3, 2], 4]],
+  };
+  const NAMES = {
+    1: ['Imp', 'Ghoul', 'Grave Rat', 'Bog Wisp', 'Cave Bat', 'Skulker', 'Mire Leech', 'Bone Crow', 'Gnasher', 'Ash Sprite',
+      'Ditch Crawler', 'Hollow Hound', 'Tick Swarm', 'Mudling', 'Gloom Moth', 'Barrow Mite', 'Pit Toad', 'Thorn Imp', 'Cinder Rat', 'Scrap Goblin'],
+    2: ['Ironhide', 'Wraith', 'Ghast', 'Bone Archer', 'Shade Wolf', 'Mire Troll', 'Hexer', 'Carrion Knight', 'Gloom Stalker', 'Plague Bearer',
+      'Barrow Wight', 'Rust Golem', 'Night Hag', 'Ember Fiend', 'Howler'],
+    3: ['Portal Warden', 'Bone Colossus', 'Lich Acolyte', 'Dread Rider', 'Abyss Maw', 'Storm Revenant', 'Soul Reaver', 'Iron Juggernaut',
+      'Ashen Drake', 'The Pale Choir', 'Void Herald', 'Gate Hound'],
+  };
+  const COUNT = { 1: 20, 2: 15, 3: 12 };
+  const CARDS = [];
+  let nid = 1;
+  for (const t of [1, 2, 3]) {
+    for (let i = 0; i < COUNT[t]; i++) {
+      const [amts, gems] = SHAPES[t][i % SHAPES[t].length];
+      const pickAttrs = gshuffle(ATTRS.slice()), req = {};
+      amts.forEach((a, j) => { req[pickAttrs[j]] = a; });
+      CARDS.push({ id: nid++, kind: 'mob', tier: t, name: NAMES[t][i], req, loot: ATTRS[i % 5], gems, stone: t === 3 });
+    }
+  }
+  // Gear: [name, type, fx, cost]. One piece of gear per turn, like one development card.
+  const GEAR_DEF = [
+    ['Hatchet', 'weapon', { str: 1 }, { iron: 3 }], ['Short Spear', 'weapon', { str: 1 }, { iron: 2, hide: 1 }], ['Cudgel', 'weapon', { str: 1 }, { iron: 2, grain: 1 }],
+    ['Longsword', 'weapon', { str: 2 }, { iron: 4, hide: 1 }], ['War Axe', 'weapon', { str: 2 }, { iron: 5 }], ['Spiked Flail', 'weapon', { str: 1, hp: 1 }, { iron: 3, grain: 2 }],
+    ['Twin Daggers', 'weapon', { dex: 1 }, { hide: 3 }], ['Hunting Knife', 'weapon', { dex: 1 }, { hide: 2, feather: 1 }], ['Rapier', 'weapon', { dex: 2 }, { hide: 4, iron: 1 }],
+    ['Hunting Bow', 'weapon', { dex: 1, spd: 1 }, { hide: 3, feather: 2 }], ['Whip', 'weapon', { dex: 2 }, { hide: 5 }], ['Throwing Stars', 'weapon', { dex: 1 }, { hide: 2, rune: 1 }],
+    ['Sling', 'trinket', { spd: 1 }, { feather: 3 }], ['Swift Boots', 'trinket', { spd: 1 }, { feather: 2, hide: 1 }], ['Riding Spurs', 'trinket', { spd: 1 }, { feather: 2, iron: 1 }],
+    ["Dancer's Sash", 'trinket', { spd: 2 }, { feather: 4, rune: 1 }], ['Windchime', 'trinket', { spd: 2 }, { feather: 5 }], ['Fox Mask', 'trinket', { spd: 1, dex: 1 }, { feather: 3, hide: 2 }],
+    ['Ember Wand', 'spell', { wis: 1 }, { rune: 3 }], ['Frost Charm', 'spell', { wis: 1 }, { rune: 2, feather: 1 }], ['Apprentice Tome', 'spell', { wis: 1 }, { rune: 2, grain: 1 }],
+    ['Flame Staff', 'spell', { wis: 2 }, { rune: 4, iron: 1 }], ['Storm Orb', 'spell', { wis: 2 }, { rune: 5 }], ["Sage's Circlet", 'spell', { wis: 1, spd: 1 }, { rune: 3, feather: 2 }],
+    ['Padded Coat', 'armor', { hp: 1 }, { grain: 3 }], ['Hearty Stew', 'meal', { hp: 1 }, { grain: 2, hide: 1 }], ['Trail Bread', 'meal', { hp: 1 }, { grain: 2, rune: 1 }],
+    ['Chainmail', 'armor', { hp: 2 }, { grain: 4, iron: 1 }], ['Harvest Feast', 'meal', { hp: 2 }, { grain: 5 }], ['Ranger Cloak', 'armor', { hp: 1, dex: 1 }, { grain: 3, hide: 2 }],
+    ['Gauntlets', 'armor', { str: 1, wis: 1 }, { iron: 2, rune: 2, grain: 1 }], ['Troll Jerky', 'meal', { hp: 1, str: 1 }, { grain: 3, iron: 2 }],
+  ];
+  for (const [name, type, fx, cost] of GEAR_DEF) CARDS.push({ id: nid++, kind: 'gear', name, type, fx, cost });
+  const MERC_DEF = [
+    ['Bram the Axe', { str: 5, hp: 5 }], ['Sister Vey', { wis: 5, hp: 5 }], ['Quill', { dex: 5, spd: 5 }], ['Old Harrow', { str: 5, wis: 5 }],
+    ['The Twins', { dex: 5, str: 5 }], ['Moth', { spd: 5, wis: 5 }], ['Captain Ryn', { str: 4, dex: 4, spd: 4 }], ['Ilse of the Wood', { dex: 4, wis: 4, hp: 4 }],
+    ['Greyfoot', { spd: 4, hp: 4, str: 4 }], ['Magus Orr', { wis: 4, spd: 4, dex: 4 }],
+  ];
+  for (const [name, req] of MERC_DEF) CARDS.push({ id: nid++, kind: 'merc', name, req, gems: MERC_GEMS });
+  const BY_ID = Object.fromEntries(CARDS.map((c) => [c.id, c]));
+
+  // ── endings ──
+  const QUESTS = {
+    seal: { name: 'Seal the Portal', text: 'Reach 15 portal gems.', gems: 15 },
+    stone: { name: 'The Portal Stone', text: 'Reach 15 portal gems and carry a Portal Stone (from any Horror).', gems: 15, stones: 1 },
+    blades: { name: 'Captain of Blades', text: 'Reach 12 portal gems with a mercenary at your side.', gems: 12, mercs: 1 },
+    paths: { name: 'Clear Every Path', text: 'Reach 11 portal gems with a trophy from every row.', gems: 11, everyRow: true },
+    rounded: { name: 'The Rounded Hero', text: 'Reach 12 portal gems with at least 4 in every attribute.', gems: 12, allAttr: 4 },
+    battle: { name: 'Final Battle', text: 'Reach 15 portal gems. When the game ends, every hero who matches the Gatewright gains 3 gems.', gems: 15, battle: true },
+  };
+  const ENDINGS = {
+    stone: 'The Portal Stone: 15 gems and a stone from a Horror',
+    seal: 'Seal the Portal: first to 15 gems, like Splendor',
+    quest: 'Random quest card: a different target each game',
+    battle: 'Final Battle: 15 gems, then the Gatewright judges every hero',
+  };
+
+  // ── rng ──
+  function rnd(s) {
+    s.seed = (s.seed + 0x6d2b79f5) | 0;
+    let t = s.seed;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  }
+  function shuffle(s, a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd(s) * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+  const say = (s, text, kind) => { s.log.push({ turn: s.turn, text, kind: kind || '' }); };
+
+  function newGame(opts) {
+    const o = opts || {}, heroes = o.heroes || [{ name: 'Bryn' }, { name: 'Ash', bot: true }];
+    const n = heroes.length;
+    const s = {
+      seed: (o.seed === undefined ? Math.floor(Math.random() * 2 ** 31) : o.seed) | 0,
+      ending: o.ending || 'stone', quest: null, gatewright: null,
+      players: heroes.map((h, i) => ({ name: h.name || 'Hero ' + (i + 1), bot: !!h.bot, color: ATTRS[i % 5],
+        tokens: { iron: 0, hide: 0, feather: 0, rune: 0, grain: 0, gold: 0 }, gear: [], trophies: [], mercs: [], held: [], doneAt: null })),
+      cur: 0, turn: 1, round: 1, finalRound: false, triggeredBy: null, over: false, ranking: null,
+      supply: { iron: SUPPLY[n], hide: SUPPLY[n], feather: SUPPLY[n], rune: SUPPLY[n], grain: SUPPLY[n], gold: GOLD },
+      decks: {}, rows: {}, shopDeck: [], shop: [], mercRow: [], log: [], last: null,
+    };
+    for (const t of [1, 2, 3]) {
+      s.decks[t] = shuffle(s, CARDS.filter((c) => c.kind === 'mob' && c.tier === t).map((c) => c.id));
+      s.rows[t] = s.decks[t].splice(0, 4);
+    }
+    s.shopDeck = shuffle(s, CARDS.filter((c) => c.kind === 'gear').map((c) => c.id));
+    s.shop = s.shopDeck.splice(0, 4);
+    s.mercRow = shuffle(s, CARDS.filter((c) => c.kind === 'merc').map((c) => c.id)).slice(0, n + 1);
+    // In 3–4 player games later seats start with coins: seat 2 gets 1, seat 3 gets 2, seat 4 gets 3 (different colours).
+    if (n >= 3) s.players.forEach((p, i) => { for (const k of shuffle(s, COLORS.slice()).slice(0, i)) { p.tokens[k]++; s.supply[k]--; } });
+    if (s.ending === 'quest') { const keys = ['seal', 'stone', 'blades', 'paths', 'rounded']; s.quest = keys[Math.floor(rnd(s) * keys.length)]; }
+    else s.quest = s.ending;
+    if (QUESTS[s.quest].battle) { const a = shuffle(s, ATTRS.slice()); s.gatewright = { [a[0]]: 7, [a[1]]: 5, [a[2]]: 4 }; }
+    say(s, 'The portal hums. Quest: ' + QUESTS[s.quest].name + '. ' + QUESTS[s.quest].text, 'phase');
+    return s;
+  }
+
+  // ── derived ──
+  const P = (s) => s.players[s.cur];
+  function attrs(p) {
+    const a = { str: START, dex: START, spd: START, wis: START, hp: START };
+    for (const id of p.gear) for (const [k, v] of Object.entries(BY_ID[id].fx)) a[k] += v;
+    for (const id of p.trophies) a[BY_ID[id].loot]++;
+    return a;
+  }
+  const gems = (p) => p.trophies.reduce((n, id) => n + BY_ID[id].gems, 0) + p.mercs.length * MERC_GEMS;
+  const stones = (p) => p.trophies.filter((id) => BY_ID[id].stone).length;
+  const coinCount = (p) => COLORS.reduce((n, k) => n + p.tokens[k], 0) + p.tokens.gold;
+  const cardCount = (p) => p.gear.length + p.trophies.length;
+  const meets = (a, req) => Object.entries(req).every(([k, v]) => a[k] >= v);
+  const shortBy = (a, req) => Object.entries(req).reduce((n, [k, v]) => n + Math.max(0, v - a[k]), 0);
+  function questDone(s, p) {
+    const q = QUESTS[s.quest], a = attrs(p);
+    if (gems(p) < q.gems) return false;
+    if (q.stones && stones(p) < q.stones) return false;
+    if (q.mercs && p.mercs.length < q.mercs) return false;
+    if (q.everyRow && ![1, 2, 3].every((t) => p.trophies.some((id) => BY_ID[id].tier === t))) return false;
+    if (q.allAttr && !ATTRS.every((k) => a[k] >= q.allAttr)) return false;
+    return true;
+  }
+  const onTable = (s, id) => s.shop.includes(id) || [1, 2, 3].some((t) => s.rows[t].includes(id));
+  const ownHeld = (s, id) => P(s).held.includes(id);
+  function removeCard(s, id) {
+    let i = s.shop.indexOf(id);
+    if (i >= 0) { if (s.shopDeck.length) s.shop[i] = s.shopDeck.shift(); else s.shop.splice(i, 1); return; }
+    for (const t of [1, 2, 3]) {
+      i = s.rows[t].indexOf(id);
+      if (i >= 0) { if (s.decks[t].length) s.rows[t][i] = s.decks[t].shift(); else s.rows[t].splice(i, 1); return; }
+    }
+    const h = P(s).held; i = h.indexOf(id); if (i >= 0) h.splice(i, 1);
+  }
+  function pay(s, p, coins) {
+    for (const [k, v] of Object.entries(coins)) { p.tokens[k] -= v; s.supply[k] += v; }
+  }
+
+  // Gear price: each attribute point above your starting 1 takes 1 off that colour. Gold covers any gap.
+  function gearPrice(p, card) {
+    const a = attrs(p), coins = {}, need = {};
+    let gold = 0;
+    for (const k of COLORS) {
+      need[k] = Math.max(0, (card.cost[k] || 0) - (a[ATTR_OF[k]] - START));
+      coins[k] = Math.min(need[k], p.tokens[k]);
+      gold += need[k] - coins[k];
+    }
+    coins.gold = gold;
+    return { need, coins, ok: gold <= p.tokens.gold };
+  }
+  // Hunt plan: your attributes must meet the card. Up to RALLY_MAX missing points can be covered by
+  // paying RALLY_COST coins of that attribute's colour per point (gold fills in).
+  function huntPlan(p, card) {
+    const a = attrs(p), missing = {};
+    let short = 0;
+    for (const [k, v] of Object.entries(card.req)) { const m = Math.max(0, v - a[k]); if (m) { missing[k] = m; short += m; } }
+    if (!short) return { ok: true, short: 0, coins: {} };
+    if (short > RALLY_MAX) return { ok: false, short, coins: {} };
+    const coins = {}, left = { ...p.tokens };
+    let gold = 0;
+    for (const [k, m] of Object.entries(missing)) {
+      const c = COIN_OF[k], want = m * RALLY_COST, use = Math.min(want, left[c]);
+      coins[c] = use; left[c] -= use; gold += want - use;
+    }
+    coins.gold = gold;
+    return { ok: gold <= p.tokens.gold, short, coins };
+  }
+
+  // ── actions: exactly one per turn ──
+  function canTake(s, colors) {
+    if (s.over || !colors.length) return false;
+    const p = P(s), distinct = new Set(colors).size;
+    if (colors.some((k) => !COLORS.includes(k) || s.supply[k] < 1)) return false;
+    if (coinCount(p) + colors.length > PURSE) return false;
+    if (colors.length === 2 && distinct === 1) return s.supply[colors[0]] >= 4;
+    if (distinct !== colors.length || colors.length > 3) return false;
+    if (colors.length < 3) { // fewer than 3 only when fewer colours are available or the purse is nearly full
+      const avail = COLORS.filter((k) => s.supply[k] > 0).length;
+      return colors.length === Math.min(3, avail, PURSE - coinCount(p));
+    }
+    return true;
+  }
+  function take(s, colors) {
+    if (!canTake(s, colors)) return false;
+    const p = P(s);
+    for (const k of colors) { p.tokens[k]++; s.supply[k]--; }
+    say(s, p.name + ' took ' + colors.join(', ') + '.');
+    s.last = { who: s.cur, what: 'take', colors };
+    return endTurn(s);
+  }
+  function canBuy(s, id) {
+    const c = BY_ID[id];
+    return !s.over && c && c.kind === 'gear' && (onTable(s, id) || ownHeld(s, id)) && gearPrice(P(s), c).ok;
+  }
+  function buy(s, id) {
+    if (!canBuy(s, id)) return false;
+    const p = P(s), c = BY_ID[id];
+    pay(s, p, gearPrice(p, c).coins);
+    removeCard(s, id); p.gear.push(id);
+    say(s, p.name + ' bought ' + c.name + '.', 'good');
+    s.last = { who: s.cur, what: 'buy', id };
+    return endTurn(s);
+  }
+  function canHunt(s, id) {
+    const c = BY_ID[id];
+    return !s.over && c && c.kind === 'mob' && (onTable(s, id) || ownHeld(s, id)) && huntPlan(P(s), c).ok;
+  }
+  function hunt(s, id) {
+    if (!canHunt(s, id)) return false;
+    const p = P(s), c = BY_ID[id], plan = huntPlan(p, c);
+    pay(s, p, plan.coins);
+    removeCard(s, id); p.trophies.push(id);
+    say(s, p.name + ' hunted the ' + c.name + (plan.short ? ' (coins covered ' + plan.short + ')' : '') + ': +1 ' + c.loot.toUpperCase() +
+      (c.gems ? ', ' + c.gems + ' gem' + (c.gems > 1 ? 's' : '') : '') + (c.stone ? ', and a Portal Stone' : '') + '.', 'good');
+    s.last = { who: s.cur, what: 'hunt', id };
+    return endTurn(s);
+  }
+  function canHold(s, id) {
+    if (s.over || P(s).held.length >= HOLD_MAX) return false;
+    if (typeof id === 'string') { const t = +id.slice(4); return id.startsWith('deck') && s.decks[t] && s.decks[t].length > 0; }
+    return onTable(s, id);
+  }
+  function hold(s, id) {
+    if (!canHold(s, id)) return false;
+    const p = P(s);
+    let card;
+    if (typeof id === 'string') { card = s.decks[+id.slice(4)].shift(); } else { card = id; removeCard(s, id); }
+    p.held.push(card);
+    const gold = s.supply.gold > 0 && coinCount(p) < PURSE;
+    if (gold) { p.tokens.gold++; s.supply.gold--; }
+    say(s, p.name + ' held ' + (typeof id === 'string' ? 'a card from the deck' : BY_ID[card].name) + (gold ? ' and took a gold coin.' : '.'));
+    s.last = { who: s.cur, what: 'hold', id: card };
+    return endTurn(s);
+  }
+  // Only if no other action is possible.
+  function pass(s) {
+    if (s.over || legalMoves(s).length) return false;
+    say(s, P(s).name + ' has nothing to do and passes.');
+    s.last = { who: s.cur, what: 'pass' };
+    s.passes = (s.passes || 0) + 1;
+    if (s.passes >= s.players.length) { say(s, 'Nobody can act. The night ends here.', 'phase'); finish(s); return true; }
+    return endTurn(s);
+  }
+
+  function endTurn(s) {
+    if (!s.last || s.last.what !== 'pass') s.passes = 0;
+    const p = P(s), a = attrs(p);
+    const m = s.mercRow.find((id) => meets(a, BY_ID[id].req));
+    if (m) { s.mercRow.splice(s.mercRow.indexOf(m), 1); p.mercs.push(m); say(s, BY_ID[m].name + ' joins ' + p.name + ': +' + MERC_GEMS + ' gems.', 'good'); }
+    if (p.doneAt === null && questDone(s, p)) {
+      p.doneAt = s.turn;
+      if (!s.finalRound) {
+        s.finalRound = true; s.triggeredBy = s.cur;
+        say(s, p.name + ' completes the quest! Everyone else finishes this round.', 'phase');
+      } else say(s, p.name + ' completes the quest too.', 'phase');
+    }
+    s.turn++;
+    s.cur = (s.cur + 1) % s.players.length;
+    if (s.cur === 0) {
+      s.round++;
+      if (s.finalRound) return finish(s), true;
+    }
+    return true;
+  }
+  function finish(s) {
+    s.over = true;
+    if (s.gatewright) {
+      for (const p of s.players) if (meets(attrs(p), s.gatewright)) { p.bonus = 3; say(s, 'The Gatewright yields to ' + p.name + ': +3 gems.', 'good'); }
+    }
+    const score = (p) => gems(p) + (p.bonus || 0);
+    // Heroes who completed the quest rank first; then most gems; then fewest cards (Splendor's tiebreak).
+    s.ranking = s.players.map((p, i) => ({ i, done: p.doneAt !== null, gems: score(p), cards: cardCount(p) }))
+      .sort((x, y) => (y.done - x.done) || (y.gems - x.gems) || (x.cards - y.cards));
+    say(s, s.players[s.ranking[0].i].name + ' shuts the portal and wins.', 'phase');
+  }
+
+  function legalMoves(s) {
+    if (s.over) return [];
+    const out = [], p = P(s);
+    for (const id of [...s.shop, ...[1, 2, 3].flatMap((t) => s.rows[t]), ...p.held]) {
+      if (canBuy(s, id)) out.push({ act: 'buy', id });
+      if (canHunt(s, id)) out.push({ act: 'hunt', id });
+    }
+    const avail = COLORS.filter((k) => s.supply[k] > 0);
+    const n = Math.min(3, avail.length, PURSE - coinCount(p));
+    if (n > 0) out.push({ act: 'take', colors: avail.slice(0, n) });
+    for (const k of COLORS) if (canTake(s, [k, k])) out.push({ act: 'take', colors: [k, k] });
+    if (p.held.length < HOLD_MAX) for (const id of [...s.shop, ...[1, 2, 3].flatMap((t) => s.rows[t])]) out.push({ act: 'hold', id });
+    return out;
+  }
+
+  // ── a simple computer hero, used by the table and by sim.js ──
+  function botValueGear(p, c, target, s) {
+    const a = attrs(p), floor = s && QUESTS[s.quest].allAttr;
+    let v = 0;
+    for (const [k, n] of Object.entries(c.fx)) {
+      v += n + Math.min(n, Math.max(0, (target ? target.req[k] || 0 : 0) - a[k])) * 3;
+      if (floor) v += Math.min(n, Math.max(0, floor - a[k])) * 3;
+    }
+    return v;
+  }
+  function botTarget(s, p) {
+    const a = attrs(p), needStone = QUESTS[s.quest].stones && !stones(p);
+    const pool = [...[1, 2, 3].flatMap((t) => s.rows[t]), ...p.held].map((id) => BY_ID[id]).filter((c) => c.kind === 'mob');
+    const val = (c) => (c.gems + 0.6 + (needStone && c.stone && gems(p) >= 8 ? 6 : 0)) / (shortBy(a, c.req) + 1);
+    return pool.sort((x, y) => val(y) - val(x))[0];
+  }
+  function botMove(s) {
+    if (s.over) return false;
+    const p = P(s), target = botTarget(s, p);
+    const hunts = legalMoves(s).filter((m) => m.act === 'hunt').map((m) => BY_ID[m.id]);
+    const needStone = QUESTS[s.quest].stones && !stones(p);
+    if (hunts.length) {
+      hunts.sort((x, y) => ((y.stone && needStone ? 10 : 0) + y.gems - huntPlan(p, y).short) - ((x.stone && needStone ? 10 : 0) + x.gems - huntPlan(p, x).short));
+      const best = hunts[0];
+      if (best.gems > 0 || best.stone || !huntPlan(p, best).short) return hunt(s, best.id);
+    }
+    const buys = legalMoves(s).filter((m) => m.act === 'buy').map((m) => BY_ID[m.id]).sort((x, y) => botValueGear(p, y, target, s) - botValueGear(p, x, target, s));
+    if (buys.length && botValueGear(p, buys[0], target, s) >= 3) return buy(s, buys[0].id);
+    // save coins toward the most useful gear on offer
+    const want = [...s.shop, ...p.held].map((id) => BY_ID[id]).filter((c) => c.kind === 'gear').sort((x, y) => botValueGear(p, y, target, s) - botValueGear(p, x, target, s))[0];
+    if (want) {
+      const need = gearPrice(p, want).need;
+      const lack = COLORS.filter((k) => need[k] > p.tokens[k] && s.supply[k] > 0).sort((x, y) => (need[y] - p.tokens[y]) - (need[x] - p.tokens[x]));
+      if (lack.length === 1 && need[lack[0]] - p.tokens[lack[0]] >= 2 && canTake(s, [lack[0], lack[0]])) return take(s, [lack[0], lack[0]]);
+      const pick = lack.slice(0, 3);
+      for (const k of shuffle(s, COLORS.slice())) if (pick.length < 3 && !pick.includes(k) && s.supply[k] > 0) pick.push(k);
+      for (let n = pick.length; n > 0; n--) if (canTake(s, pick.slice(0, n))) return take(s, pick.slice(0, n));
+    }
+    if (buys.length) return buy(s, buys[0].id);
+    if (hunts.length) return hunt(s, hunts[0].id);
+    if (target && canHold(s, target.id) && !p.held.includes(target.id)) return hold(s, target.id);
+    const any = legalMoves(s)[0];
+    if (!any) return pass(s);
+    return any.act === 'take' ? take(s, any.colors) : any.act === 'hold' ? hold(s, any.id) : any.act === 'buy' ? buy(s, any.id) : hunt(s, any.id);
+  }
+
+  const api = { ATTRS, COLORS, COIN_OF, ATTR_OF, PURSE, HOLD_MAX, START, MERC_GEMS, RALLY_MAX, RALLY_COST, CARDS, BY_ID, QUESTS, ENDINGS,
+    newGame, P, attrs, gems, stones, coinCount, cardCount, meets, shortBy, questDone, gearPrice, huntPlan,
+    canTake, take, canBuy, buy, canHunt, hunt, canHold, hold, pass, legalMoves, botMove };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.HHH = api;
+})(typeof self !== 'undefined' ? self : this);
