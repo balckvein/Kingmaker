@@ -38,7 +38,8 @@ button:focus-visible { outline: 3px solid var(--brass); outline-offset: 2px; }
 .score { margin-left: auto; display: flex; align-items: center; gap: 7px; font: 600 32px/1 var(--display); }
 .score small { display: flex; align-items: center; gap: 3px; font: 800 18px var(--body); }
 .attrs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px; }
-.attrs div { background: var(--c); border-radius: 5px; text-align: center; color: #fff; padding: 1px 0 2px; text-shadow: 0 1px 1px #0008; }
+.attrs div { background: var(--c); border-radius: 6px; color: #fff; padding: 3px 0 2px; text-shadow: 0 1px 1px #0008; display: flex; flex-direction: column; align-items: center; gap: 1px; }
+.attrs svg { width: 17px; height: 17px; filter: drop-shadow(0 1px 1px #0006); }
 .attrs b { display: block; font: 600 24px/1.05 var(--display); }
 .attrs span { font-size: 11.5px; font-weight: 800; letter-spacing: .02em; }
 .coins { display: flex; gap: 3px; align-items: center; }
@@ -74,7 +75,7 @@ button:focus-visible { outline: 3px solid var(--brass); outline-offset: 2px; }
 .mob.horror { background: linear-gradient(160deg, #3a1f3e, #1b0f1f); }
 .card .hd { display: flex; justify-content: space-between; align-items: flex-start; gap: 4px; position: relative; }
 .pts { display: flex; align-items: center; gap: 4px; font: 600 30px/1 var(--display); color: #e6cfff; min-height: 28px; }
-.loot { padding: 1px 6px; border-radius: 4px; background: var(--c); color: #fff; font-size: 13.5px; font-weight: 800; text-shadow: 0 1px 1px #0008; white-space: nowrap; }
+.loot { display: inline-flex; align-items: center; gap: 2px; padding: 1px 5px 1px 6px; border-radius: 5px; background: var(--c); color: #fff; font-size: 13.5px; font-weight: 800; text-shadow: 0 1px 1px #0008; white-space: nowrap; }
 .card .nm { font: 19px/1.02 var(--face); margin-top: 3px; position: relative; }
 .reqs { margin-top: auto; display: flex; flex-direction: column; gap: 2px; align-items: flex-start; position: relative; }
 .req { display: inline-flex; align-items: center; gap: 5px; font-size: 14px; font-weight: 800; }
@@ -160,3 +161,80 @@ button:focus-visible { outline: 3px solid var(--brass); outline-offset: 2px; }
   .rotate { display: flex; position: fixed; inset: 0; z-index: 50; background: #24180f; color: var(--text); align-items: center; justify-content: center; text-align: center; padding: 24px; font: 600 24px var(--display); }
 }
 @media (prefers-reduced-motion: reduce) { .card, .card.flash { transition: none; animation: none; } }
+
+/* icon vocabulary */
+svg { display: block; }
+.loot svg { width: 15px; height: 15px; }
+.pill { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px 2px 5px; border-radius: 99px; background: var(--c); color: #fff; font-weight: 800; font-size: 16px; line-height: 1; text-shadow: 0 1px 1px #0008; box-shadow: inset 0 0 0 1.5px #ffffff40; }
+.pill svg { width: 17px; height: 17px; }
+.pill.miss { background: #00000055; color: #ffb3a6; box-shadow: inset 0 0 0 2px var(--c); text-shadow: none; }
+.gearc .pill.miss, .merc .pill.miss { background: #ffffff66; color: #a3271f; }
+.reqs { flex-direction: column; gap: 4px; }
+.merc .rq { gap: 4px; }
+.merc .pill { font-size: 14px; padding: 1px 6px 1px 4px; } .merc .pill svg { width: 14px; height: 14px; }
+.gemn { display: inline-flex; align-items: center; gap: 5px; font: 600 1em/1 var(--display); }
+.merc .gemn { margin-left: auto; font-size: 22px; color: #6a2c99; }
+.stonei.big { width: 21px; height: 24px; margin-left: 2px; }
+.mark { width: 20px; height: 20px; flex: none; color: var(--soft); }
+.hero.active .mark { color: #8a5a00; }
+.mark.first { color: var(--brass); }
+.hero .score { font-size: 32px; gap: 10px; }
+.hero .score .gemn:first-child:not(:last-child) { font-size: 22px; }
+.mercn { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; font: 600 20px var(--display); }
+.mercn svg { width: 20px; height: 20px; }
+.done { display: inline-flex; gap: 2px; align-items: center; padding: 2px 7px; }
+.done svg { width: 16px; height: 16px; }
+@media (prefers-reduced-motion: no-preference) { .spin svg, .spin { animation: tip 1.4s ease-in-out infinite; } }
+@keyframes tip { 50% { transform: rotate(180deg); } }
+.deck { gap: 6px; }
+.deck svg { width: 26px; height: 26px; }
+.deck .num { font: 600 20px var(--display); }
+.pips { display: inline-flex; gap: 3px; align-items: center; }
+.pips i { width: 9px; height: 9px; background: currentColor; transform: rotate(45deg); }
+.deck .pips { flex-direction: column; gap: 5px; }
+.gearc .tp svg { width: 22px; height: 22px; color: var(--ink-soft); }
+.free svg { width: 26px; height: 26px; color: #2f7a45; }
+.stack { position: relative; gap: 4px; }
+.stack .sym { width: 24px; height: 24px; color: var(--c); }
+.stack .sym svg { width: 24px; height: 24px; }
+.sidehead { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; color: var(--soft); }
+.sidehead svg { width: 22px; height: 22px; }
+.sidehead .ava { width: 26px; height: 26px; font-size: 15px; }
+.mini .row1 { display: flex; align-items: center; gap: 5px; font-size: 18px; }
+.qhead { display: flex; align-items: center; gap: 8px; color: #f3e0ff; }
+.qhead svg { width: 26px; height: 26px; flex: none; }
+.formula { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 26px; color: inherit; }
+.formula.small { font-size: 20px; }
+.formula .op svg { width: 18px; height: 18px; opacity: .8; }
+.formula .op { font: 800 20px var(--body); opacity: .8; }
+.formula > svg { width: 24px; height: 24px; }
+.formula .chip { width: 30px; height: 30px; } .formula .chip b { font-size: 15px; }
+.quest .formula { color: #fff; }
+.turnbar .rnd { display: flex; align-items: center; gap: 6px; color: var(--soft); font: 600 20px var(--display); }
+.turnbar .rnd svg { width: 18px; height: 18px; }
+.turnbar .final svg { color: var(--bad); }
+.turnbar .what { display: flex; align-items: center; gap: 8px; min-height: 36px; flex-wrap: wrap; }
+.turnbar .what > svg { width: 26px; height: 26px; }
+.turnbar .what .spin svg { width: 28px; height: 28px; color: var(--brass); }
+.turnbar .what .chip { width: 30px; height: 30px; }
+.turnbar .what .pips { color: #d6b8ff; }
+.turnbar .what .op svg { width: 18px; height: 18px; }
+.evn { font: 19px/1.1 var(--face); }
+.turnbar .why { min-height: 34px; color: var(--text); }
+.no { color: var(--bad); display: inline-flex; } .no svg { width: 22px; height: 22px; }
+b.no { font: 800 24px var(--body); }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.btn svg { width: 19px; height: 19px; }
+.btn.icon { flex: 0 0 48px; }
+.log { gap: 5px; }
+.ev { display: flex; align-items: center; gap: 6px; color: var(--soft); }
+.ev > svg { width: 18px; height: 18px; flex: none; }
+.ev .ava { width: 24px; height: 24px; font-size: 14px; }
+.ev .chip { width: 22px; height: 22px; }
+.ev .evn { font-size: 15px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.ev .gemn { font-size: 16px; }
+.seg button svg { width: 18px; height: 18px; }
+.podium .gemn { font-size: 22px; }
+.podium .gemn svg { width: 20px; height: 20px; }
+.sheet h2 { display: flex; align-items: center; gap: 10px; } .sheet h2 svg { width: 36px; height: 36px; }
+.sheet .go svg { width: 22px; height: 22px; }

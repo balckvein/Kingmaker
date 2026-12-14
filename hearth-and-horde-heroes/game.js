@@ -90,6 +90,8 @@
   }
   function shuffle(s, a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd(s) * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
   const say = (s, text, kind) => { s.log.push({ turn: s.turn, text, kind: kind || '' }); };
+  // Structured events for the table's picture log: { who, what: take|buy|hunt|hold|merc|pass|first|done, id?, colors? }
+  const ev = (s, e) => { (s.events = s.events || []).push(e); if (s.events.length > 8) s.events.shift(); };
 
   function newGame(opts) {
     const o = opts || {}, heroes = o.heroes || [{ name: 'Bryn' }, { name: 'Ash', bot: true }];
@@ -205,7 +207,7 @@
     const p = P(s);
     for (const k of colors) { p.tokens[k]++; s.supply[k]--; }
     say(s, p.name + ' took ' + colors.join(', ') + '.');
-    s.last = { who: s.cur, what: 'take', colors };
+    s.last = { who: s.cur, what: 'take', colors }; ev(s, s.last);
     return endTurn(s);
   }
   function canBuy(s, id) {
@@ -218,7 +220,7 @@
     pay(s, p, gearPrice(p, c).coins);
     removeCard(s, id); p.gear.push(id);
     say(s, p.name + ' bought ' + c.name + '.', 'good');
-    s.last = { who: s.cur, what: 'buy', id };
+    s.last = { who: s.cur, what: 'buy', id }; ev(s, s.last);
     return endTurn(s);
   }
   function canHunt(s, id) {
@@ -232,7 +234,7 @@
     removeCard(s, id); p.trophies.push(id);
     say(s, p.name + ' hunted the ' + c.name + (plan.short ? ' (coins covered ' + plan.short + ')' : '') + ': +1 ' + c.loot.toUpperCase() +
       (c.gems ? ', ' + c.gems + ' gem' + (c.gems > 1 ? 's' : '') : '') + (c.stone ? ', and a Portal Stone' : '') + '.', 'good');
-    s.last = { who: s.cur, what: 'hunt', id };
+    s.last = { who: s.cur, what: 'hunt', id }; ev(s, s.last);
     return endTurn(s);
   }
   function canHold(s, id) {
@@ -249,14 +251,14 @@
     const gold = s.supply.gold > 0 && coinCount(p) < PURSE;
     if (gold) { p.tokens.gold++; s.supply.gold--; }
     say(s, p.name + ' held ' + (typeof id === 'string' ? 'a card from the deck' : BY_ID[card].name) + (gold ? ' and took a gold coin.' : '.'));
-    s.last = { who: s.cur, what: 'hold', id: card };
+    s.last = { who: s.cur, what: 'hold', id: card, blind: typeof id === 'string' }; ev(s, s.last);
     return endTurn(s);
   }
   // Only if no other action is possible.
   function pass(s) {
     if (s.over || legalMoves(s).length) return false;
     say(s, P(s).name + ' has nothing to do and passes.');
-    s.last = { who: s.cur, what: 'pass' };
+    s.last = { who: s.cur, what: 'pass' }; ev(s, s.last);
     s.passes = (s.passes || 0) + 1;
     if (s.passes >= s.players.length) { say(s, 'Nobody can act. The night ends here.', 'phase'); finish(s); return true; }
     return endTurn(s);
@@ -266,9 +268,9 @@
     if (!s.last || s.last.what !== 'pass') s.passes = 0;
     const p = P(s), a = attrs(p);
     const m = s.mercRow.find((id) => meets(a, BY_ID[id].req));
-    if (m) { s.mercRow.splice(s.mercRow.indexOf(m), 1); p.mercs.push(m); say(s, BY_ID[m].name + ' joins ' + p.name + ': +' + MERC_GEMS + ' gems.', 'good'); }
+    if (m) { s.mercRow.splice(s.mercRow.indexOf(m), 1); p.mercs.push(m); ev(s, { who: s.cur, what: 'merc', id: m }); say(s, BY_ID[m].name + ' joins ' + p.name + ': +' + MERC_GEMS + ' gems.', 'good'); }
     if (p.doneAt === null && questDone(s, p)) {
-      p.doneAt = s.turn;
+      p.doneAt = s.turn; ev(s, { who: s.cur, what: 'done' });
       if (!s.finalRound) {
         s.finalRound = true; s.triggeredBy = s.cur;
         say(s, p.name + ' completes the quest! Everyone else finishes this round.', 'phase');
