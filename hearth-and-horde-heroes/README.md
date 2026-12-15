@@ -10,8 +10,7 @@ Every hero starts with 0 in each attribute, so nothing can be hunted until you h
 - **Take coins:** 3 different colours, or 2 of one colour if that pile still has 4+. Purse holds 10: if taking puts
   you over, give the extra back to the bank (Splendor's rule), which keeps coins moving so the table can't lock up.
 - **Buy one gear card** from the merchant row (or your held cards). Each attribute point takes 1 off that colour.
-- **Hunt one mob card** whose requirements your attributes meet. No dice, nothing spent.
-  *Rally:* if you are short by 1–2 points in total, pay 2 coins of that attribute's colour (gold fills in) per missing point.
+- **Hunt one mob card** whose requirements your stats meet. Stats only: coins can't be used on mobs.
 - **Hold one card** (face up, or blind from a mob deck) and take a gold coin. Max 3 held.
 
 Never coins *and* a card in the same turn. (Holding a card also gives a gold coin, as reserving does in Splendor.)
@@ -36,8 +35,19 @@ still takes exactly one turn, so turn counts stay equal, but no seat always gets
 When a hero completes the quest, the round is finished so everyone has had equal turns. Heroes who completed
 the quest rank first, then most gems, then fewest cards.
 
+## Mob rewards
+Every mob gives +1 to its loot attribute. Only the priciest Vermin give a portal gem (as in Splendor's first row);
+many cheap Vermin and a few Brutes and Horrors drop coins instead (from the bank, up to your purse limit).
+Coins only buy gear from the merchant, where each stat point takes 1 off that colour.
+
+The merchant deals basic gear first; finer, pricier gear comes out later.
+If two full rounds pass where every hero only swaps coins at a full purse, the game ends there.
+
+## Turn history
+The scroll button (top left) lists every move of the game, newest first, grouped by round.
+
 ## Not getting stuck on the stone
 Every Horror carries a stone, the 12 Horrors lean on one or two attributes so different builds each match some,
-you can hold a Horror (or draw one blind) to keep it, and Rally lets coins cover a small gap.
+you can hold a Horror (or draw one blind) to keep it.
 In bot tests about 40% of heroes who reach 15 gems without a stone never get one before the game ends,
 and those who do wait 2–3 rounds on average: enough to let the others catch up.

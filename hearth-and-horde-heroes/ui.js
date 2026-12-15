@@ -35,6 +35,7 @@
     card: sv('<rect x="6" y="3" width="12" height="18" rx="2"/>'),
     plus: sv('<path d="M12 5v14M5 12h14"/>'),
     arrow: sv('<path d="M4 12h15M13 6l6 6-6 6"/>'),
+    scroll: sv('<path d="M7 3h11a2 2 0 0 1 2 2v2h-4"/><path d="M16 7v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2h10"/><path d="M7 3a2 2 0 0 0-2 2v12M9 8h4M9 12h4"/>'),
     skull: sv('<path d="M12 3a8 8 0 0 0-5 14v3h10v-3a8 8 0 0 0-5-14z"/><circle cx="9" cy="11" r="1.6" fill="currentColor"/><circle cx="15" cy="11" r="1.6" fill="currentColor"/>'),
   };
   let S = null, sel = null, coins = [], back = [], botTimer = null, flashId = null;
@@ -76,15 +77,16 @@
     const c = G.BY_ID[id];
     if (c.kind === 'gear') return G.canBuy(S, id) ? 'can' : '';
     if (!G.canHunt(S, id)) return '';
-    return G.huntPlan(me(), c).short ? 'rally' : 'can';
+    return 'can';
   }
+  const dropChips = (c) => (c.drop ? Object.entries(c.drop).map(([k, n]) => `<span class="drop" title="Drops ${n} ${COIN_NAME[k]}">${chip(k, '+' + n)}</span>`).join('') : '');
   const lootPill = (k, n) => `<span class="loot c-${k}" title="+${n} ${ATTR_NAME[k]}">+${n}${IC[k]}</span>`;
   function mobCard(id, mini) {
     const c = G.BY_ID[id], a = G.attrs(me());
     const cls = `card mob ${c.tier === 3 ? 'horror' : ''} ${cardState(id)} ${sel === id ? 'sel' : ''} ${flashId === id ? 'flash' : ''}`;
-    if (mini) return `<button class="mini ${cls}" data-act="pick" data-id="${id}"><span class="nm">${esc(c.name)}</span><span class="row1">${c.gems ? gem(c.gems) : ''}${c.stone ? stone() : ''}${lootPill(c.loot, 1)}</span></button>`;
+    if (mini) return `<button class="mini ${cls}" data-act="pick" data-id="${id}"><span class="nm">${esc(c.name)}</span><span class="row1">${c.gems ? gem(c.gems) : ''}${c.stone ? stone() : ''}${dropChips(c)}${lootPill(c.loot, 1)}</span></button>`;
     return `<button class="${cls}" data-act="pick" data-id="${id}" data-g="${esc(c.name[0])}" aria-label="${esc(c.name)}">
-      <span class="hd"><span class="pts">${c.gems ? gem(c.gems) : ''}${c.stone ? '<i class="stonei big" title="Portal Stone"></i>' : ''}</span>${lootPill(c.loot, 1)}</span>
+      <span class="hd"><span class="pts">${c.gems ? gem(c.gems) : ''}${c.stone ? '<i class="stonei big" title="Portal Stone"></i>' : ''}${dropChips(c)}</span>${lootPill(c.loot, 1)}</span>
       <span class="nm">${esc(c.name)}</span>
       <span class="reqs">${Object.entries(c.req).map(([k, v]) => pill(k, v, a[k] < v ? 'miss' : '')).join('')}</span></button>`;
   }
@@ -159,9 +161,9 @@
     const p = S.players[e.who];
     if (!p) return '';
     let body = '';
-    if (e.what === 'take') body = IC.coins + e.colors.map((k) => chip(k, '')).join('');
+    if (e.what === 'take') body = IC.coins + e.colors.map((k) => chip(k, '')).join('') + (e.back && e.back.length ? `<span class="op">${IC.arrow}</span>` + e.back.map((k) => `<span class="gave">${chip(k, '−')}</span>`).join('') : '');
     else if (e.what === 'buy') body = IC.cart + `<span class="evn">${esc(G.BY_ID[e.id].name)}</span>`;
-    else if (e.what === 'hunt') { const c = G.BY_ID[e.id]; body = IC.weapon + `<span class="evn">${esc(c.name)}</span>` + (c.gems ? gem(c.gems) : '') + (c.stone ? stone() : ''); }
+    else if (e.what === 'hunt') { const c = G.BY_ID[e.id]; body = IC.weapon + `<span class="evn">${esc(c.name)}</span>` + (c.gems ? gem(c.gems) : '') + Object.entries(e.got || {}).map(([k, n]) => chip(k, '+' + n)).join('') + (c.stone ? stone() : ''); }
     else if (e.what === 'hold') body = IC.hold + (e.blind ? IC.card : `<span class="evn">${esc(G.BY_ID[e.id].name)}</span>`);
     else if (e.what === 'merc') body = IC.merc + `<span class="evn">${esc(G.BY_ID[e.id].name)}</span>` + gem(3);
     else if (e.what === 'done') body = IC.portal + IC.check;
@@ -200,11 +202,9 @@
         const plan = G.huntPlan(p, c), a = G.attrs(p);
         const miss = Object.entries(c.req).filter(([k, v]) => a[k] < v).map(([k, v]) => pill(k, '−' + (v - a[k]), 'miss')).join('');
         what = `${ava(p)}<span class="evn">${esc(c.name)}</span>`;
-        if (!plan.short) why = `<span class="formula">${IC.check}<span class="op">${IC.arrow}</span>${lootPill(c.loot, 1)}${c.gems ? gem(c.gems) : ''}${c.stone ? stone() : ''}</span>`;
-        else {
-          const pay = Object.entries(plan.coins).filter(([, v]) => v).map(([k, v]) => chip(k, v)).join('');
-          why = `<span class="formula">${miss}${plan.short <= G.RALLY_MAX ? `<span class="op">${IC.arrow}</span>${pay || ''}${plan.ok ? '' : `<span class="no">${IC.x}</span>`}` : `<span class="no">${IC.x}</span>`}</span>`;
-        }
+        why = plan.ok
+          ? `<span class="formula">${IC.check}<span class="op">${IC.arrow}</span>${lootPill(c.loot, 1)}${c.gems ? gem(c.gems) : ''}${dropChips(c)}${c.stone ? stone() : ''}</span>`
+          : `<span class="formula">${miss}<span class="no">${IC.x}</span></span>`;
         btns = `<button class="btn go" data-act="hunt" ${G.canHunt(S, sel) ? '' : 'disabled'}>${IC.weapon}Hunt</button>`;
       }
       btns += heldIt ? '' : `<button class="btn" data-act="hold" ${G.canHold(S, sel) ? '' : 'disabled'}>${IC.hold}Hold</button>`;
@@ -245,6 +245,21 @@
       <div class="who">${ava(p)}<h2>${esc(p.name)}</h2></div>
       <button class="go" data-act="begin">${IC.first}Start turn</button></div></div>`;
   }
+  // Every move of the game, newest first, grouped by round, so you can follow what the computer heroes did.
+  function historySheet() {
+    const groups = [];
+    for (const e of S.events || []) {
+      const g = groups[groups.length - 1];
+      if ((e.what === 'merc' || e.what === 'done') && g && g[0].who === e.who) g.push(e); else groups.push([e]);
+    }
+    let h = '', round = null;
+    for (const g of groups.slice().reverse()) {
+      if (g[0].round !== round) { round = g[0].round; h += `<div class="hround">${IC.moon}<b>${round}</b></div>`; }
+      h += evGroup(g);
+    }
+    return `<div class="overlay" data-act="hist"><div class="sheet history" data-stop="1"><div class="hhead">${IC.scroll}<span class="grow"></span>
+      <button class="btn icon" data-act="hist" aria-label="Close">${IC.x}</button></div><div class="hlist">${h || '<span class="small">—</span>'}</div></div></div>`;
+  }
   function endSheet() {
     return `<div class="overlay"><div class="sheet"><h2>${IC.portal} ${esc(S.players[S.ranking[0].i].name)}</h2>
       <div class="podium">${S.ranking.map((r, k) => { const p = S.players[r.i]; return `<div><b>${k + 1}</b>${ava(p)}<span>${esc(p.name)}</span>
@@ -253,9 +268,10 @@
   }
 
   // ── render ──
-  let showSetup = false, hideEnd = false, tab = 'merc', lastHuman = null, lockUntil = 0;
+  let showSetup = false, hideEnd = false, showHistory = false, tab = 'merc', lastHuman = null, lockUntil = 0;
   const needHandover = () => S && !S.over && !showSetup && !me().bot && S.players.filter((p) => !p.bot).length > 1 && lastHuman !== S.cur;
   function render() {
+    document.querySelector('.histbtn').innerHTML = IC.scroll;
     $('heroes').innerHTML = heroes();
     $('rows').innerHTML = rows();
     $('bank').innerHTML = bank();
@@ -267,7 +283,7 @@
     $('tabs').innerHTML = `<button data-act="tab" data-t="merc" aria-pressed="${tab === 'merc'}" aria-label="Mercenaries">${IC.merc}<b>${S.mercRow.length}</b></button><button data-act="tab" data-t="held" aria-pressed="${tab === 'held'}" aria-label="Held cards">${IC.hold}<b>${me().held.length}</b></button>`;
     $('side').dataset.tab = tab;
     $('turnbar').innerHTML = turnbar();
-    $('overlay').innerHTML = showSetup ? setupSheet() : S.over && !hideEnd ? endSheet() : needHandover() ? handoverSheet() : '';
+    $('overlay').innerHTML = showSetup ? setupSheet() : showHistory ? historySheet() : S.over && !hideEnd ? endSheet() : needHandover() ? handoverSheet() : '';
     try { localStorage.setItem(SAVE, JSON.stringify(S)); } catch (e) { /* optional */ }
     scheduleBot();
   }
@@ -303,6 +319,7 @@
     if (a === 'begin') { lastHuman = S.cur; lockUntil = Date.now() + 300; return render(); }
     if (Date.now() < lockUntil || needHandover()) return;
     if (a === 'tab') { tab = b.dataset.t; return render(); }
+    if (a === 'hist') { if (b.classList.contains('overlay') && ev.target.closest('[data-stop]')) return; showHistory = !showHistory; return render(); }
     if (!human()) return;
     if (a === 'coin') {
       const k = b.dataset.k, n = coins.filter((x) => x === k).length;

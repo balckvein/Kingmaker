@@ -88,7 +88,6 @@ button:focus-visible { outline: 3px solid var(--brass); outline-offset: 2px; }
 .gearc .cost { margin-top: auto; display: flex; gap: 3px; flex-wrap: wrap; }
 .gearc .free { font-size: 14px; color: var(--ink-soft); font-weight: 700; }
 .card.can { box-shadow: 0 0 0 2px var(--good), 0 3px 8px #000a; }
-.card.rally { box-shadow: 0 0 0 2px var(--warn), 0 3px 8px #000a; }
 .card.sel { box-shadow: 0 0 0 3px var(--brass), 0 0 18px #d8a94477, 0 3px 8px #000a; transform: translateY(-3px); }
 .card.flash { animation: flash 1.2s ease-out; }
 @keyframes flash { 0% { box-shadow: 0 0 0 4px #fff, 0 0 28px #fff; } 100% { box-shadow: 0 3px 8px #000a; } }
@@ -367,3 +366,28 @@ b.no { font: 800 24px var(--body); }
 .gb .pick { position: absolute; right: -6px; top: -6px; background: var(--bad); color: #fff; border-radius: 99px; font-size: 12px; font-weight: 800; padding: 0 4px; }
 .phone .gb .chip { width: 24px; height: 24px; } .phone .gb .chip b { font-size: 12px; }
 .phone .giveback { font-size: 16px; } .phone .giveback b { font-size: 15px; }
+
+.drop { display: inline-flex; margin-left: 2px; }
+.drop .chip { width: 26px; height: 26px; } .drop .chip b { font-size: 11px; }
+.phone .drop .chip { width: 19px; height: 19px; } .phone .drop .chip b { font-size: 9px; }
+.ev .gave .chip { opacity: .55; }
+.ev .op svg { width: 13px; height: 13px; }
+.tbtns { display: flex; align-items: center; gap: 6px; }
+.histbtn { border: 1px solid #ffffff2a; background: #0000004a; color: var(--brass); border-radius: 7px; width: 34px; height: 30px; display: grid; place-items: center; padding: 0; }
+.histbtn svg { width: 20px; height: 20px; }
+.phone .histbtn { width: 28px; height: 22px; } .phone .histbtn svg { width: 15px; height: 15px; }
+.history { width: 640px; height: 640px; background: #1b1410; color: var(--text); padding: 14px 16px; }
+.history .hhead { display: flex; align-items: center; gap: 8px; color: var(--brass); }
+.history .hhead > svg { width: 28px; height: 28px; }
+.history .grow { flex: 1; }
+.history .hlist { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding-right: 6px; }
+.history .hround { display: flex; align-items: center; gap: 6px; color: var(--brass); font: 600 20px var(--display); margin-top: 6px; border-top: 1px solid #ffffff1a; padding-top: 6px; }
+.history .hround svg { width: 16px; height: 16px; }
+.history .ev { font-size: 16px; }
+.history .ev .ava { width: 28px; height: 28px; font-size: 16px; }
+.history .ev .evn { font-size: 17px; }
+.history .ev > svg { width: 20px; height: 20px; }
+.phone .history { width: 560px; height: 350px; padding: 8px 10px; }
+.phone .history .ev { font-size: 14px; } .phone .history .ev .evn { font-size: 14px; }
+.phone .history .ev:nth-child(n+2) { display: flex; }
+.phone .titlebar .title { display: none; } .phone .titlebar { justify-content: flex-start; }

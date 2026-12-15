@@ -23,11 +23,11 @@ if (require.main === module) {
         // did the hero with the most gems at the end fail to win? (catch-up happened)
         const most = s.players.map((p, j) => [G.gems(p), j]).sort((a, b) => b[0] - a[0])[0][1];
         if (most !== s.ranking[0].i) leaderLost++;
-        rallies += s.log.filter((l) => /coins covered/.test(l.text)).length;
+        rallies += s.trophies ? 0 : s.players.reduce((n, p) => n + p.trophies.filter((id) => G.BY_ID[id].tier === 1).length, 0);
         done += s.players.filter((p) => p.doneAt !== null).length;
       }
       const g = N - stalls;
-      console.log(`${ending.padEnd(6)} ${n}p: rounds ${(rounds / g).toFixed(1)}  stalls ${stalls}  seat wins ${seatWins.map((w) => Math.round(100 * w / g) + '%').join('/')}  most-gems-lost ${(100 * leaderLost / g).toFixed(0)}%  rallies/game ${(rallies / g).toFixed(1)}  quest done/game ${(done / g).toFixed(1)}`);
+      console.log(`${ending.padEnd(6)} ${n}p: rounds ${(rounds / g).toFixed(1)}  stalls ${stalls}  seat wins ${seatWins.map((w) => Math.round(100 * w / g) + '%').join('/')}  most-gems-lost ${(100 * leaderLost / g).toFixed(0)}%  vermin hunted/game ${(rallies / g).toFixed(1)}  quest done/game ${(done / g).toFixed(1)}`);
     }
   }
 }
