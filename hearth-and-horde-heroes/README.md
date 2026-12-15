@@ -22,8 +22,8 @@ are ignored for a moment after each action so a double tap can't act for the nex
 
 ## Supply
 Coins per colour: 5 (2 heroes), 6 (3), 7 (4); 5 gold. Mercenaries: heroes + 1.
-**First player passes every round.** Round 1 starts with hero 1, round 2 with hero 2, and so on. Every round each hero
-still takes exactly one turn, so turn counts stay equal, but no seat always gets first pick of new cards, scarce coins and mercenaries.
+**Turn order** is fixed, as in Splendor: hero 1, hero 2, and so on, every round. When a hero completes the quest the
+round is finished, so everyone has had the same number of turns.
 
 ## Endings (pick at setup)
 - **The Portal Stone** (default): 15 portal gems *and* a Portal Stone. Every Horror (top row) carries one.

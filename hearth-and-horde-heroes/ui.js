@@ -56,7 +56,7 @@
   function heroes() {
     return S.players.map((p, i) => {
       const a = G.attrs(p), active = i === S.cur && !S.over;
-      const marks = (i === S.start && !S.over ? `<span class="mark first" title="First this round">${IC.first}</span>` : '') +
+      const marks = (i === S.start && !S.over ? `<span class="mark first" title="First player">${IC.first}</span>` : '') +
         (p.bot ? `<span class="mark" title="Computer">${IC.bot}</span>` : '') +
         (active && p.bot ? `<span class="mark spin" title="Thinking">${IC.wait}</span>` : '') +
         (p.doneAt !== null ? `<span class="mark done" title="Quest complete">${IC.portal}</span>` : '') +

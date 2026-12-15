@@ -130,7 +130,7 @@
     s.shopDeck = shuffle(s, gear.filter((c) => !fine(c)).map((c) => c.id)).concat(shuffle(s, gear.filter(fine).map((c) => c.id)));
     s.shop = s.shopDeck.splice(0, 4);
     s.mercRow = shuffle(s, CARDS.filter((c) => c.kind === 'merc').map((c) => c.id)).slice(0, n + 1);
-    s.start = 0; // the first player of the round; it passes to the left every round so no seat always goes first
+    s.start = 0; // hero 1 starts every round; play goes around the table in seat order, as in Splendor
     if (s.ending === 'quest') { const keys = ['seal', 'stone', 'blades', 'paths', 'rounded']; s.quest = keys[Math.floor(rnd(s) * keys.length)]; }
     else s.quest = s.ending;
     if (QUESTS[s.quest].battle) { const a = shuffle(s, ATTRS.slice()); s.gatewright = { [a[0]]: 7, [a[1]]: 5, [a[2]]: 4 }; }
@@ -315,8 +315,6 @@
     if (s.cur === s.start) {
       s.round++;
       if (s.finalRound) return finish(s), true;
-      s.start = (s.start + 1) % s.players.length; s.cur = s.start;
-      say(s, s.players[s.cur].name + ' goes first this round.');
     }
     return true;
   }
