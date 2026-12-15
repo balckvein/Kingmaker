@@ -149,6 +149,12 @@
     while (out.length < G.HOLD_MAX) out.push('<span class="mini empty"></span>');
     return out.join('');
   }
+  // One line per turn: the action, then anything that followed from it automatically (a mercenary, quest complete).
+  function evGroup(g) {
+    const extra = g.slice(1).map((e) => e.what === 'merc'
+      ? `<span class="auto">${IC.merc}${gem(3)}</span>` : `<span class="auto">${IC.portal}${IC.check}</span>`).join('');
+    return evRow(g[0]).replace(/<\/div>$/, extra + '</div>');
+  }
   function evRow(e) {
     const p = S.players[e.who];
     if (!p) return '';
@@ -202,7 +208,12 @@
       why = `<span class="formula">${IC.coins}<span class="op">/</span>${IC.card}</span>`;
       if (!G.legalMoves(S).length) btns = `<button class="btn" data-act="pass">${IC.x}Pass</button>`;
     }
-    const log = (S.events || []).slice(-3).reverse().map(evRow).join('');
+    const groups = [];
+    for (const e of S.events || []) {
+      const g = groups[groups.length - 1];
+      if ((e.what === 'merc' || e.what === 'done') && g && g[0].who === e.who) g.push(e); else groups.push([e]);
+    }
+    const log = groups.slice(-3).reverse().map(evGroup).join('');
     return `${head}<div class="what">${what}</div><div class="why">${why}</div>${btns ? `<div class="btns">${btns}</div>` : ''}<div class="log">${log}</div>`;
   }
   function coinHint() {
@@ -223,6 +234,12 @@
       <div class="endings">${Object.entries(G.ENDINGS).map(([k, v]) => `<button data-act="ending" data-k="${k}" aria-pressed="${setup.ending === k}">${esc(v)}</button>`).join('')}</div>
       <button class="go" data-act="start">Start</button></div></div>`;
   }
+  function handoverSheet() {
+    const p = me();
+    return `<div class="overlay"><div class="sheet handover"><span class="rnd">${IC.moon}<b>${S.round}</b></span>
+      <div class="who">${ava(p)}<h2>${esc(p.name)}</h2></div>
+      <button class="go" data-act="begin">${IC.first}Start turn</button></div></div>`;
+  }
   function endSheet() {
     return `<div class="overlay"><div class="sheet"><h2>${IC.portal} ${esc(S.players[S.ranking[0].i].name)}</h2>
       <div class="podium">${S.ranking.map((r, k) => { const p = S.players[r.i]; return `<div><b>${k + 1}</b>${ava(p)}<span>${esc(p.name)}</span>
@@ -231,7 +248,8 @@
   }
 
   // ── render ──
-  let showSetup = false, hideEnd = false, tab = 'merc';
+  let showSetup = false, hideEnd = false, tab = 'merc', lastHuman = null, lockUntil = 0;
+  const needHandover = () => S && !S.over && !showSetup && !me().bot && S.players.filter((p) => !p.bot).length > 1 && lastHuman !== S.cur;
   function render() {
     $('heroes').innerHTML = heroes();
     $('rows').innerHTML = rows();
@@ -244,7 +262,7 @@
     $('tabs').innerHTML = `<button data-act="tab" data-t="merc" aria-pressed="${tab === 'merc'}" aria-label="Mercenaries">${IC.merc}<b>${S.mercRow.length}</b></button><button data-act="tab" data-t="held" aria-pressed="${tab === 'held'}" aria-label="Held cards">${IC.hold}<b>${me().held.length}</b></button>`;
     $('side').dataset.tab = tab;
     $('turnbar').innerHTML = turnbar();
-    $('overlay').innerHTML = showSetup ? setupSheet() : S.over && !hideEnd ? endSheet() : '';
+    $('overlay').innerHTML = showSetup ? setupSheet() : S.over && !hideEnd ? endSheet() : needHandover() ? handoverSheet() : '';
     try { localStorage.setItem(SAVE, JSON.stringify(S)); } catch (e) { /* optional */ }
     scheduleBot();
   }
@@ -259,7 +277,7 @@
       setTimeout(() => { flashId = null; }, 1300);
     }, 900);
   }
-  function act(fn) { if (fn()) { flashId = null; sel = null; coins = []; } render(); }
+  function act(fn) { if (fn()) { flashId = null; sel = null; coins = []; lockUntil = Date.now() + 600; } render(); }
 
   document.addEventListener('click', (ev) => {
     const b = ev.target.closest('[data-act]');
@@ -271,12 +289,14 @@
     if (a === 'start') {
       readNames();
       S = G.newGame({ ending: setup.ending, heroes: Array.from({ length: setup.n }, (_, i) => ({ name: setup.names[i].trim() || SEAT_NAMES[i], bot: setup.bots[i] })) });
-      showSetup = false; hideEnd = false; sel = null; coins = [];
+      showSetup = false; hideEnd = false; sel = null; coins = []; lastHuman = null;
       if (S.players.every((p) => p.bot)) S.players[0].bot = false;
       return render();
     }
     if (a === 'setup' || a === 'new') { showSetup = true; return render(); }
     if (a === 'look') { hideEnd = true; return render(); }
+    if (a === 'begin') { lastHuman = S.cur; lockUntil = Date.now() + 300; return render(); }
+    if (Date.now() < lockUntil || needHandover()) return;
     if (a === 'tab') { tab = b.dataset.t; return render(); }
     if (!human()) return;
     if (a === 'coin') {

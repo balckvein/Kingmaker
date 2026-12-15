@@ -10,7 +10,12 @@ Open `index.html` in a browser, landscape. Balance check: `node sim.js 300` (bot
   *Rally:* if you are short by 1–2 points in total, pay 2 coins of that attribute's colour (gold fills in) per missing point.
 - **Hold one card** (face up, or blind from a mob deck) and take a gold coin. Max 3 held.
 
-At the end of your turn a mercenary joins you if you match one (3 portal gems).
+Never coins *and* a card in the same turn. (Holding a card also gives a gold coin, as reserving does in Splendor.)
+At the end of your turn a mercenary joins you automatically if you match one (3 portal gems); the move history
+shows it on the same line as the move that earned it.
+
+When two or more people share one device, a "Start turn" screen hands the device to the next player, and taps
+are ignored for a moment after each action so a double tap can't act for the next player.
 
 ## Supply
 Coins per colour: 4 (2 heroes), 5 (3), 7 (4); 5 gold. Mercenaries: heroes + 1.

@@ -347,3 +347,15 @@ b.no { font: 800 24px var(--body); }
 .phone .podium { gap: 4px; } .phone .podium div { padding: 5px 10px; font-size: 16px; } .phone .podium .gemn { font-size: 17px; }
 .phone .merc .gemn { font-size: 15px; gap: 3px; margin-left: 0; }
 .phone .gearc .cost .chip { width: 22px; height: 22px; } .phone .gearc .cost .chip b { font-size: 12px; }
+
+.ev .auto { display: inline-flex; align-items: center; gap: 3px; margin-left: 2px; padding: 0 5px; border-radius: 99px; background: #ffffff14; }
+.ev .auto svg { width: 15px; height: 15px; }
+.handover { width: 420px; align-items: center; text-align: center; }
+.handover .rnd { display: flex; align-items: center; gap: 6px; color: var(--ink-soft); font: 600 22px var(--display); }
+.handover .rnd svg { width: 20px; height: 20px; }
+.handover .who { display: flex; align-items: center; gap: 14px; }
+.handover .who .ava { width: 64px; height: 64px; font-size: 36px; }
+.handover .who h2 { font-size: 48px; }
+.handover .go { align-self: center; display: inline-flex; align-items: center; gap: 8px; }
+.phone .handover { width: 380px; }
+.phone .handover .who .ava { width: 48px; height: 48px; font-size: 26px; } .phone .handover .who h2 { font-size: 36px; }
