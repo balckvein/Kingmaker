@@ -90,16 +90,23 @@
       <span class="nm">${esc(c.name)}</span>
       <span class="reqs">${Object.entries(c.req).map(([k, v]) => pill(k, v, a[k] < v ? 'miss' : '')).join('')}</span></button>`;
   }
+  // Per colour on a gear card: the coins you still pay, with a badge for what your stat in that colour covers.
+  function costParts(c) {
+    const a = G.attrs(me());
+    return Object.entries(c.cost).map(([k, n]) => {
+      const at = G.ATTR_OF[k], cov = Math.min(n, Math.max(0, a[at] - G.START)), pay = n - cov;
+      return `<span class="costc" title="${n} ${COIN_NAME[k]}${cov ? `, ${cov} covered by ${ATTR_NAME[at]}` : ''}">${pay ? chip(k, pay) : `<span class="paid c-${at}">${IC.check}</span>`}${cov ? `<span class="cov c-${at}">${IC[at]}${cov}</span>` : ''}</span>`;
+    }).join('');
+  }
   function gearCard(id, mini) {
     const c = G.BY_ID[id], price = G.gearPrice(me(), c);
     const cls = `card gearc ${cardState(id)} ${sel === id ? 'sel' : ''} ${flashId === id ? 'flash' : ''}`;
     const fx = Object.entries(c.fx).map(([k, v]) => lootPill(k, v)).join('');
     if (mini) return `<button class="mini ${cls}" data-act="pick" data-id="${id}"><span class="nm">${esc(c.name)}</span><span class="row1">${fx}</span></button>`;
-    const cost = G.COLORS.filter((k) => price.need[k]).map((k) => chip(k, price.need[k])).join('');
     return `<button class="${cls}" data-act="pick" data-id="${id}" aria-label="${esc(c.name)}">
       <span class="hd"><span class="tp" title="${c.type}">${IC[c.type]}</span><span class="fx">${fx}</span></span>
       <span class="nm">${esc(c.name)}</span>
-      <span class="cost">${cost || `<span class="free" title="Free">${IC.check}</span>`}</span></button>`;
+      <span class="cost">${costParts(c)}</span></button>`;
   }
   function rows() {
     let h = '';
@@ -198,9 +205,13 @@
     } else if (sel) {
       const c = G.BY_ID[sel], heldIt = p.held.includes(sel);
       if (c.kind === 'gear') {
-        const price = G.gearPrice(p, c), cost = G.COLORS.filter((k) => price.need[k]).map((k) => chip(k, price.need[k])).join('');
+        // price − what your stats cover = coins to pay → what the gear gives
+        const price = G.gearPrice(p, c), a = G.attrs(p);
+        const printed = Object.entries(c.cost).map(([k, n]) => chip(k, n)).join('');
+        const covered = Object.entries(c.cost).map(([k, n]) => [G.ATTR_OF[k], Math.min(n, Math.max(0, a[G.ATTR_OF[k]] - G.START))]).filter(([, v]) => v).map(([at, v]) => pill(at, v)).join('');
+        const pay = G.COLORS.filter((k) => price.need[k]).map((k) => chip(k, price.need[k])).join('') + (price.coins.gold ? `<span class="op">(</span>${chip('gold', price.coins.gold)}<span class="op">)</span>` : '');
         what = `${ava(p)}<span class="evn">${esc(c.name)}</span>`;
-        why = `<span class="formula">${cost || `<span class="free">${IC.check}</span>`}<span class="op">${IC.arrow}</span>${Object.entries(c.fx).map(([k, v]) => lootPill(k, v)).join('')}</span>`;
+        why = `<span class="formula buyf">${printed}${covered ? `<span class="op">−</span>${covered}<span class="op">=</span>${pay || `<span class="free">${IC.check}</span>`}` : ''}<span class="op">${IC.arrow}</span>${Object.entries(c.fx).map(([k, v]) => lootPill(k, v)).join('')}</span>`;
         btns = `<button class="btn go" data-act="buy" ${G.canBuy(S, sel) ? '' : 'disabled'}>${IC.cart}Buy</button>`;
       } else {
         const plan = G.huntPlan(p, c), a = G.attrs(p);
