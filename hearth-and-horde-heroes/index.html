@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hearth &amp; Horde: Heroes</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;700;800&family=Grenze+Gotisch:wght@600&family=IM+Fell+English&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<!--BODY-->
+<div class="rotate">Turn your device sideways to see the whole table.</div>
+<div class="fit"><div class="stage" id="stage">
+  <section class="heroes" aria-label="Heroes">
+    <div class="titlebar"><span class="title">Hearth &amp; Horde</span><span class="tbtns"><button class="histbtn" data-act="hist" aria-label="Turn history"></button><button class="linkbtn" data-act="new">New game</button></span></div>
+    <div id="heroes" style="display:flex;flex-direction:column;gap:8px"></div>
+  </section>
+  <section class="centre">
+    <div class="felt rows" id="rows"></div>
+    <div class="felt bank" id="bank" aria-label="Coin bank"></div>
+  </section>
+  <section class="side" id="side" data-tab="merc">
+    <div class="quest" id="quest"></div>
+    <div class="tabs" id="tabs"></div>
+    <div id="mercwrap"><div class="sidehead" id="merclabel"></div><div class="mercs" id="mercs"></div></div>
+    <div id="heldwrap"><div class="sidehead" id="heldlabel"></div><div class="myheld" id="myheld"></div></div>
+    <div class="turnbar" id="turnbar" aria-live="polite"></div>
+  </section>
+  <div id="overlay"></div>
+</div></div>
+<!--/BODY-->
+<script src="game.js"></script>
+<script src="ui.js"></script>
+</body>
+</html>
