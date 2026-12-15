@@ -174,7 +174,11 @@
     const p = me();
     let what = '', why = '', btns = '';
     const head = `<span class="rnd">${IC.moon}<b class="num">${S.round}</b>${S.finalRound && !S.over ? `<span class="final" title="Final round">${IC.wait}</span>` : ''}</span>`;
-    if (S.over) { what = `${IC.portal}${IC.check}`; }
+    if (S.over) {
+      const w = S.players[S.ranking[0].i];
+      what = `${IC.portal}${ava(w)}<span class="evn">${esc(w.name)}</span>`;
+      btns = `<button class="btn go" data-act="setup">${IC.plus}New game</button><button class="btn" data-act="results">${IC.scroll}Results</button>`;
+    }
     else if (p.bot) { what = `${ava(p)}<span class="spin">${IC.wait}</span>`; }
     else if (coins.length) {
       // Over the purse limit: tap coins to give back (purse + the ones being taken).
@@ -264,7 +268,7 @@
     return `<div class="overlay"><div class="sheet"><h2>${IC.portal} ${esc(S.players[S.ranking[0].i].name)}</h2>
       <div class="podium">${S.ranking.map((r, k) => { const p = S.players[r.i]; return `<div><b>${k + 1}</b>${ava(p)}<span>${esc(p.name)}</span>
         <span class="r">${r.done ? `<span class="done">${IC.portal}${IC.check}</span>` : ''}${G.stones(p) ? stone(G.stones(p)) : ''}${gem(r.gems)}<span class="gemn">${IC.card}${r.cards}</span></span></div>`; }).join('')}</div>
-      <div style="display:flex;gap:8px;justify-content:flex-end"><button class="go" style="background:#fff8;box-shadow:none" data-act="look" aria-label="Look at the table">${IC.card}</button><button class="go" data-act="setup">New game</button></div></div></div>`;
+      <div style="display:flex;gap:8px;justify-content:flex-end"><button class="go" style="background:#fff8;box-shadow:none" data-act="look">${IC.card}Table</button><button class="go" data-act="setup">New game</button></div></div></div>`;
   }
 
   // ── render ──
@@ -316,6 +320,7 @@
     }
     if (a === 'setup' || a === 'new') { showSetup = true; return render(); }
     if (a === 'look') { hideEnd = true; return render(); }
+    if (a === 'results') { hideEnd = false; showHistory = false; return render(); }
     if (a === 'begin') { lastHuman = S.cur; lockUntil = Date.now() + 300; return render(); }
     if (Date.now() < lockUntil || needHandover()) return;
     if (a === 'tab') { tab = b.dataset.t; return render(); }

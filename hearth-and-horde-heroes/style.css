@@ -27,7 +27,7 @@ button:focus-visible { outline: 3px solid var(--brass); outline-offset: 2px; }
 .heroes { display: flex; flex-direction: column; gap: 8px; min-height: 0; }
 .titlebar { display: flex; align-items: baseline; justify-content: space-between; padding: 0 2px; }
 .title { font: 600 28px/1 var(--display); color: var(--brass); }
-.linkbtn { border: 0; background: none; color: var(--soft); text-decoration: underline; font-size: 15px; padding: 2px; }
+.linkbtn { border: 1px solid #ffffff2a; background: #0000004a; color: var(--text); border-radius: 7px; font-size: 15px; font-weight: 800; padding: 4px 10px; }
 .hero { background: #0000003d; border: 1px solid #ffffff17; border-radius: 10px; padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; transition: background .3s; }
 .hero.active { background: linear-gradient(#f1e6cd, #e1d0ab); color: var(--ink); border: 2px solid var(--brass); box-shadow: 0 0 0 3px #d8a94433, 0 6px 14px #000a; }
 .hero .top { display: flex; align-items: center; gap: 8px; min-width: 0; }
@@ -400,3 +400,5 @@ b.no { font: 800 24px var(--body); }
 .mob .nm { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .rew { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; }
 .phone .rew { flex-direction: row; align-items: center; gap: 2px; }
+.phone .linkbtn { font-size: 13px; padding: 3px 8px; }
+.sheet .go { display: inline-flex; align-items: center; gap: 6px; }
