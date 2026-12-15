@@ -101,11 +101,11 @@
   }
   function gearCard(id, mini) {
     const c = G.BY_ID[id], price = G.gearPrice(me(), c);
-    const cls = `card gearc ${cardState(id)} ${sel === id ? 'sel' : ''} ${flashId === id ? 'flash' : ''}`;
+    const cls = `card gearc ${c.relic ? 'relic' : ''} ${cardState(id)} ${sel === id ? 'sel' : ''} ${flashId === id ? 'flash' : ''}`;
     const fx = Object.entries(c.fx).map(([k, v]) => lootPill(k, v)).join('');
     if (mini) return `<button class="mini ${cls}" data-act="pick" data-id="${id}"><span class="nm">${esc(c.name)}</span><span class="row1">${fx}</span></button>`;
     return `<button class="${cls}" data-act="pick" data-id="${id}" aria-label="${esc(c.name)}">
-      <span class="hd"><span class="tp" title="${c.type}">${IC[c.type]}</span><span class="fx">${fx}</span></span>
+      <span class="hd"><span class="tp" title="${c.type}">${IC[c.type]}${c.gems ? gem(c.gems) : ''}</span><span class="fx">${fx}</span></span>
       <span class="nm">${esc(c.name)}</span>
       <span class="cost">${costParts(c)}</span></button>`;
   }
@@ -170,7 +170,7 @@
     if (!p) return '';
     let body = '';
     if (e.what === 'take') body = IC.coins + e.colors.map((k) => chip(k, '')).join('') + (e.back && e.back.length ? `<span class="op">${IC.arrow}</span>` + e.back.map((k) => `<span class="gave">${chip(k, '−')}</span>`).join('') : '');
-    else if (e.what === 'buy') { const c = G.BY_ID[e.id]; body = IC.cart + `<span class="evn">${esc(c.name)}</span>` + `<span class="evcost">${Object.entries(c.cost).map(([k, n]) => chip(k, n)).join('')}</span>`; }
+    else if (e.what === 'buy') { const c = G.BY_ID[e.id]; body = IC.cart + `<span class="evn">${esc(c.name)}</span>` + `<span class="evcost">${Object.entries(c.cost).map(([k, n]) => chip(k, n)).join('')}</span>` + (c.gems ? gem(c.gems) : ''); }
     else if (e.what === 'hunt') { const c = G.BY_ID[e.id]; body = IC.weapon + `<span class="evn">${esc(c.name)}</span>` + (c.gems ? gem(c.gems) : '') + Object.entries(e.got || {}).map(([k, n]) => chip(k, '+' + n)).join('') + (c.stone ? stone() : ''); }
     else if (e.what === 'hold') body = IC.hold + (e.blind ? IC.card : `<span class="evn">${esc(G.BY_ID[e.id].name)}</span>`);
     else if (e.what === 'merc') body = IC.merc + `<span class="evn">${esc(G.BY_ID[e.id].name)}</span>` + gem(3);
@@ -209,7 +209,7 @@
         // the fixed price (circled where you have it covered) → what the gear gives
         const price = G.gearPrice(p, c);
         what = `${ava(p)}<span class="evn">${esc(c.name)}</span>`;
-        why = `<span class="formula buyf">${costParts(c)}<span class="op">${IC.arrow}</span>${Object.entries(c.fx).map(([k, v]) => lootPill(k, v)).join('')}</span>`;
+        why = `<span class="formula buyf">${costParts(c)}<span class="op">${IC.arrow}</span>${Object.entries(c.fx).map(([k, v]) => lootPill(k, v)).join('')}${c.gems ? gem(c.gems) : ''}</span>`;
         if (!G.canBuy(S, sel)) {
           const missing = G.COLORS.map((k) => [k, Math.max(0, price.need[k] - p.tokens[k])]).filter(([, n]) => n);
           const lack = missing.reduce((n, [, m]) => n + m, 0) - p.tokens.gold;

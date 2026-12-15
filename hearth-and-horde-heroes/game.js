@@ -8,7 +8,7 @@
   const COIN_OF = { str: 'iron', dex: 'hide', spd: 'feather', wis: 'rune', hp: 'grain' };
   const ATTR_OF = { iron: 'str', hide: 'dex', feather: 'spd', rune: 'wis', grain: 'hp' };
   const SUPPLY = { 2: 5, 3: 6, 4: 7 }, GOLD = 5;
-  const PURSE = 10, HOLD_MAX = 3, START = 0, MERC_GEMS = 3;
+  const PURSE = 10, HOLD_MAX = 3, START = 0, MERC_GEMS = 5, GOAL = 30;
 
   // ── card lists (fixed; only the shuffle changes between games) ──
   let gs = 7331;
@@ -21,9 +21,9 @@
   // Double loot (+2) is rare among Vermin (2 of 20), more common among Brutes (5 of 15) and Horrors (5 of 12).
   const SHAPES = {
     1: [[[1], 0, 0, 1], [[2], 0, 1, 1], [[1, 1], 0, 1, 1], [[2], 0, 0, 1], [[1, 1], 0, 0, 1], [[2, 1], 0, 2, 1], [[3], 0, 1, 1], [[2, 2], 0, 2, 1], [[4], 1, 0, 2], [[2, 1], 0, 0, 1]],
-    2: [[[5], 2, 0, 2], [[3, 3], 1, 1, 1], [[4, 2], 1, 1, 1], [[3, 2, 2], 1, 2, 1], [[5, 3], 2, 0, 2], [[4, 4], 2, 0, 1], [[6], 3, 0, 2], [[3, 3, 2], 2, 0, 1], [[4, 2, 2], 1, 2, 1], [[2, 2, 2, 2], 2, 0, 1]],
+    2: [[[6], 4, 0, 2], [[4, 3], 3, 1, 1], [[5, 2], 3, 1, 1], [[3, 3, 2], 3, 2, 1], [[6, 3], 5, 0, 2], [[5, 4], 4, 0, 1], [[7], 5, 0, 2], [[4, 3, 2], 4, 0, 1], [[5, 2, 2], 3, 2, 1], [[3, 2, 2, 2], 4, 0, 1]],
     // Horrors lean on one or two attributes so that very different builds can each find one they match.
-    3: [[[7], 4, 0, 2], [[6, 3], 4, 0, 1], [[5, 5], 4, 0, 1], [[7, 3], 5, 0, 2], [[4, 4, 4], 4, 0, 1], [[6, 4], 4, 0, 2], [[8], 5, 0, 2], [[5, 3, 3], 3, 2, 1], [[6, 6], 5, 0, 2], [[7, 2], 4, 0, 1], [[5, 4], 3, 2, 1], [[6, 3, 2], 4, 0, 1]],
+    3: [[[8], 8, 0, 2], [[7, 3], 8, 0, 1], [[6, 5], 8, 0, 1], [[8, 3], 9, 0, 2], [[5, 5, 4], 8, 0, 1], [[7, 4], 8, 0, 2], [[9], 9, 0, 2], [[6, 3, 3], 7, 2, 1], [[7, 6], 9, 0, 2], [[8, 2], 7, 0, 1], [[6, 4], 7, 2, 1], [[7, 3, 2], 8, 0, 1]],
   };
   const NAMES = {
     1: ['Imp', 'Ghoul', 'Grave Rat', 'Bog Wisp', 'Cave Bat', 'Skulker', 'Mire Leech', 'Bone Crow', 'Gnasher', 'Ash Sprite',
@@ -67,12 +67,21 @@
     });
   }
   GEAR_DEF.push(
-    ['Longsword', 'weapon', { str: 2 }, { iron: 4, hide: 2 }], ['Rapier', 'weapon', { dex: 2 }, { hide: 4, feather: 2 }],
-    ['Winged Boots', 'trinket', { spd: 2 }, { feather: 4, rune: 2 }], ['Flame Staff', 'spell', { wis: 2 }, { rune: 4, grain: 2 }],
-    ['Chainmail', 'armor', { hp: 2 }, { grain: 4, iron: 2 }], ['Hunting Bow', 'weapon', { dex: 1, spd: 1 }, { hide: 3, feather: 2 }],
-    ['Gauntlets', 'armor', { str: 1, wis: 1 }, { iron: 3, rune: 2 }], ['Ranger Cloak', 'armor', { hp: 1, dex: 1 }, { grain: 3, hide: 2 }],
+    ['Longsword', 'weapon', { str: 2 }, { iron: 4, hide: 2, grain: 2 }], ['Rapier', 'weapon', { dex: 2 }, { hide: 4, feather: 2, iron: 2 }],
+    ['Winged Boots', 'trinket', { spd: 2 }, { feather: 4, rune: 2, hide: 2 }], ['Flame Staff', 'spell', { wis: 2 }, { rune: 4, grain: 2, feather: 2 }],
+    ['Chainmail', 'armor', { hp: 2 }, { grain: 4, iron: 2, rune: 2 }], ['Hunting Bow', 'weapon', { dex: 1, spd: 1 }, { hide: 3, feather: 3, grain: 1 }],
+    ['Gauntlets', 'armor', { str: 1, wis: 1 }, { iron: 3, rune: 3, hide: 1 }], ['Ranger Cloak', 'armor', { hp: 1, dex: 1 }, { grain: 3, hide: 3, feather: 1 }],
   );
-  for (const [name, type, fx, cost] of GEAR_DEF) CARDS.push({ id: nid++, kind: 'gear', name, type, fx, cost });
+  // Relics: the merchant's top tier. +2 to one stat, +1 to another, and portal gems, for about 10 coins.
+  const RELIC_DEF = [
+    ['Dragonbone Blade', 'weapon', { str: 2, dex: 1 }, { iron: 5, hide: 3, grain: 2 }], ['Titan Maul', 'weapon', { str: 2, hp: 1 }, { iron: 5, grain: 3, rune: 2 }],
+    ['Elven Longbow', 'weapon', { dex: 2, spd: 1 }, { hide: 5, feather: 3, iron: 2 }], ['Shadow Cloak', 'armor', { dex: 2, wis: 1 }, { hide: 5, rune: 3, grain: 2 }],
+    ['Winged Helm', 'armor', { spd: 2, str: 1 }, { feather: 5, iron: 3, hide: 2 }], ['Storm Greaves', 'trinket', { spd: 2, dex: 1 }, { feather: 5, hide: 3, rune: 2 }],
+    ['Archmage Staff', 'spell', { wis: 2, spd: 1 }, { rune: 5, feather: 3, grain: 2 }], ['Crown of Insight', 'trinket', { wis: 2, hp: 1 }, { rune: 5, grain: 3, iron: 2 }],
+    ['Dragonscale Plate', 'armor', { hp: 2, str: 1 }, { grain: 5, iron: 3, feather: 2 }], ['Royal Feast', 'meal', { hp: 2, wis: 1 }, { grain: 5, rune: 3, hide: 2 }],
+  ];
+  for (const [name, type, fx, cost] of GEAR_DEF) CARDS.push({ id: nid++, kind: 'gear', name, type, fx, cost, gems: 0 });
+  for (const [name, type, fx, cost] of RELIC_DEF) CARDS.push({ id: nid++, kind: 'gear', name, type, fx, cost, gems: 2, relic: true });
   const MERC_DEF = [
     ['Bram the Axe', { str: 5, hp: 5 }], ['Sister Vey', { wis: 5, hp: 5 }], ['Quill', { dex: 5, spd: 5 }], ['Old Harrow', { str: 5, wis: 5 }],
     ['The Twins', { dex: 5, str: 5 }], ['Moth', { spd: 5, wis: 5 }], ['Captain Ryn', { str: 4, dex: 4, spd: 4 }], ['Ilse of the Wood', { dex: 4, wis: 4, hp: 4 }],
@@ -88,18 +97,18 @@
 
   // ── endings ──
   const QUESTS = {
-    seal: { name: 'Seal the Portal', text: 'Reach 15 portal gems.', gems: 15 },
-    stone: { name: 'The Portal Stone', text: 'Reach 15 portal gems and carry a Portal Stone (from any Horror).', gems: 15, stones: 1 },
-    blades: { name: 'Captain of Blades', text: 'Reach 12 portal gems with a mercenary at your side.', gems: 12, mercs: 1 },
-    paths: { name: 'Clear Every Path', text: 'Reach 11 portal gems with a trophy from every row.', gems: 11, everyRow: true },
-    rounded: { name: 'The Rounded Hero', text: 'Reach 12 portal gems with at least 4 in every attribute.', gems: 12, allAttr: 4 },
-    battle: { name: 'Final Battle', text: 'Reach 15 portal gems. When the game ends, every hero who matches the Gatewright gains 3 gems.', gems: 15, battle: true },
+    seal: { name: 'Seal the Portal', text: 'Reach 30 portal gems.', gems: GOAL },
+    stone: { name: 'The Portal Stone', text: 'Reach 30 portal gems and carry a Portal Stone (from any Horror).', gems: GOAL, stones: 1 },
+    blades: { name: 'Captain of Blades', text: 'Reach 25 portal gems with a mercenary at your side.', gems: 25, mercs: 1 },
+    paths: { name: 'Clear Every Path', text: 'Reach 24 portal gems with a trophy from every row.', gems: 24, everyRow: true },
+    rounded: { name: 'The Rounded Hero', text: 'Reach 24 portal gems with at least 5 in every attribute.', gems: 24, allAttr: 5 },
+    battle: { name: 'Final Battle', text: 'Reach 30 portal gems. When the game ends, every hero who matches the Gatewright gains 6 gems.', gems: GOAL, battle: true },
   };
   const ENDINGS = {
-    stone: 'The Portal Stone: 15 gems and a stone from a Horror',
-    seal: 'Seal the Portal: first to 15 gems, like Splendor',
+    stone: 'The Portal Stone: 30 gems and a stone from a Horror',
+    seal: 'Seal the Portal: first to 30 gems',
     quest: 'Random quest card: a different target each game',
-    battle: 'Final Battle: 15 gems, then the Gatewright judges every hero',
+    battle: 'Final Battle: 30 gems, then the Gatewright judges every hero',
   };
 
   // ── rng ──
@@ -131,13 +140,15 @@
       s.decks[t] = shuffle(s, CARDS.filter((c) => c.kind === 'mob' && c.tier === t).map((c) => c.id));
       s.rows[t] = s.decks[t].splice(0, 4);
     }
-    s.shopDeck = shuffle(s, CARDS.filter((c) => c.kind === 'gear').map((c) => c.id));
+    // Relics are shuffled into the merchant's deck below its first dozen cards, so they show up from mid-game.
+    const plain = shuffle(s, CARDS.filter((c) => c.kind === 'gear' && !c.relic).map((c) => c.id));
+    s.shopDeck = plain.slice(0, 12).concat(shuffle(s, plain.slice(12).concat(CARDS.filter((c) => c.relic).map((c) => c.id))));
     s.shop = s.shopDeck.splice(0, 4);
     s.mercRow = shuffle(s, CARDS.filter((c) => c.kind === 'merc').map((c) => c.id)).slice(0, n + 1);
     s.start = 0; // hero 1 starts every round; play goes around the table in seat order, as in Splendor
     if (s.ending === 'quest') { const keys = ['seal', 'stone', 'blades', 'paths', 'rounded']; s.quest = keys[Math.floor(rnd(s) * keys.length)]; }
     else s.quest = s.ending;
-    if (QUESTS[s.quest].battle) { const a = shuffle(s, ATTRS.slice()); s.gatewright = { [a[0]]: 7, [a[1]]: 5, [a[2]]: 4 }; }
+    if (QUESTS[s.quest].battle) { const a = shuffle(s, ATTRS.slice()); s.gatewright = { [a[0]]: 9, [a[1]]: 6, [a[2]]: 5 }; }
     say(s, 'The portal hums. Quest: ' + QUESTS[s.quest].name + '. ' + QUESTS[s.quest].text, 'phase');
     return s;
   }
@@ -150,7 +161,7 @@
     for (const id of p.trophies) a[BY_ID[id].loot] += BY_ID[id].lootN;
     return a;
   }
-  const gems = (p) => p.trophies.reduce((n, id) => n + BY_ID[id].gems, 0) + p.mercs.length * MERC_GEMS;
+  const gems = (p) => p.trophies.reduce((n, id) => n + BY_ID[id].gems, 0) + p.gear.reduce((n, id) => n + (BY_ID[id].gems || 0), 0) + p.mercs.length * MERC_GEMS;
   const stones = (p) => p.trophies.filter((id) => BY_ID[id].stone).length;
   const coinCount = (p) => COLORS.reduce((n, k) => n + p.tokens[k], 0) + p.tokens.gold;
   const cardCount = (p) => p.gear.length + p.trophies.length;
@@ -325,7 +336,7 @@
   function finish(s) {
     s.over = true;
     if (s.gatewright) {
-      for (const p of s.players) if (meets(attrs(p), s.gatewright)) { p.bonus = 3; say(s, 'The Gatewright yields to ' + p.name + ': +3 gems.', 'good'); }
+      for (const p of s.players) if (meets(attrs(p), s.gatewright)) { p.bonus = 6; say(s, 'The Gatewright yields to ' + p.name + ': +6 gems.', 'good'); }
     }
     const score = (p) => gems(p) + (p.bonus || 0);
     // Heroes who completed the quest rank first; then most gems; then fewest cards (Splendor's tiebreak).
@@ -357,7 +368,7 @@
       v += n + Math.min(n, Math.max(0, (target ? target.req[k] || 0 : 0) - a[k])) * 3;
       if (floor) v += Math.min(n, Math.max(0, floor - a[k])) * 3;
     }
-    return v;
+    return v + (c.gems || 0) * 2;
   }
   function botTarget(s, p) {
     const a = attrs(p), needStone = QUESTS[s.quest].stones && !stones(p);
@@ -417,7 +428,7 @@
     } catch (e) { return false; }
   }
 
-  const api = { CARDSET, validSave, ATTRS, COLORS, COIN_OF, ATTR_OF, PURSE, HOLD_MAX, START, MERC_GEMS, CARDS, BY_ID, QUESTS, ENDINGS,
+  const api = { CARDSET, validSave, ATTRS, COLORS, COIN_OF, ATTR_OF, PURSE, HOLD_MAX, START, MERC_GEMS, GOAL, CARDS, BY_ID, QUESTS, ENDINGS,
     newGame, P, attrs, overBy, autoBack, gems, stones, coinCount, cardCount, meets, shortBy, questDone, gearPrice, huntPlan,
     canTake, take, canBuy, buy, canHunt, hunt, canHold, hold, pass, legalMoves, botMove };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.HHH = api;

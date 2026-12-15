@@ -14,7 +14,7 @@ Every hero starts with 0 in each attribute, so nothing can be hunted until you h
 - **Hold one card** (face up, or blind from a mob deck) and take a gold coin. Max 3 held.
 
 Never coins *and* a card in the same turn. (Holding a card also gives a gold coin, as reserving does in Splendor.)
-At the end of your turn a mercenary joins you automatically if you match one (3 portal gems); the move history
+At the end of your turn a mercenary joins you automatically if you match one (5 portal gems); the move history
 shows it on the same line as the move that earned it.
 
 When two or more people share one device, a "Start turn" screen hands the device to the next player, and taps
@@ -26,11 +26,11 @@ Coins per colour: 5 (2 heroes), 6 (3), 7 (4); 5 gold. Mercenaries: heroes + 1.
 round is finished, so everyone has had the same number of turns.
 
 ## Endings (pick at setup)
-- **The Portal Stone** (default): 15 portal gems *and* a Portal Stone. Every Horror (top row) carries one.
-- **Seal the Portal:** first to 15 gems, like Splendor.
-- **Random quest:** one of Seal the Portal, The Portal Stone, Captain of Blades (12 gems + a mercenary),
-  Clear Every Path (11 gems + a trophy from every row), The Rounded Hero (12 gems + 4 in every attribute).
-- **Final Battle:** 15 gems; at the end every hero who matches the Gatewright gains 3 gems.
+- **The Portal Stone** (default): 30 portal gems *and* a Portal Stone. Every Horror (top row) carries one.
+- **Seal the Portal:** first to 30 gems, like Splendor.
+- **Random quest:** one of Seal the Portal, The Portal Stone, Captain of Blades (25 gems + a mercenary),
+  Clear Every Path (24 gems + a trophy from every row), The Rounded Hero (24 gems + 5 in every attribute).
+- **Final Battle:** 30 gems; at the end every hero who matches the Gatewright gains 6 gems.
 
 When a hero completes the quest, the round is finished so everyone has had equal turns. Heroes who completed
 the quest rank first, then most gems, then fewest cards.
@@ -40,8 +40,9 @@ Every mob gives loot to one attribute: usually +1, sometimes +2 (2 of 20 Vermin,
 many cheap Vermin and a few Brutes and Horrors drop coins instead (from the bank, up to your purse limit).
 Coins only buy gear from the merchant, where each stat point takes 1 off that colour.
 
-The merchant's 48 gear cards are almost all +1 to one stat for 3 coins; only 8 are doubles (+2, or +1 to two
-stats) at 5–6 coins. No gear asks for more than 4 coins of one colour.
+The merchant's deck: 40 gear cards give +1 to one stat for 3 coins; 8 doubles (+2, or +1 to two stats) cost 7–8;
+10 relics give +2 to one stat, +1 to another and 2 portal gems for 10 coins. Relics are shuffled in below the
+first dozen cards, so they appear from mid-game. Brutes give 3–5 gems and Horrors 7–9, with tougher requirements.
 If two full rounds pass where every hero only swaps coins at a full purse, the game ends there.
 
 ## Turn history

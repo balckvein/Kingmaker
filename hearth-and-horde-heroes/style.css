@@ -512,3 +512,15 @@ html, body { overflow: clip; }
 .phone .history .ev .chip, .phone .history .evcost .chip { width: 22px; height: 22px; } .phone .history .ev .chip b { font-size: 11px; }
 .phone .history .ev .ava { width: 24px; height: 24px; font-size: 14px; }
 .phone .history .ev > svg { width: 16px; height: 16px; }
+
+/* "You have this colour covered": the coin keeps its colour, ringed white then green so it shows on every coin and card. */
+.costc.have .chip { box-shadow: 0 0 0 2px #fff, 0 0 0 4.5px #1f9d55, 0 1px 0 #0008; }
+.phone .costc.have .chip { box-shadow: 0 0 0 1.5px #fff, 0 0 0 3.5px #1f9d55; }
+/* Relics: the merchant's top tier */
+.gearc.relic { background: linear-gradient(160deg, #f7e3a6, #d9b45e); border: 1.5px solid #8a6a1c; }
+.gearc.relic .tp { display: inline-flex; align-items: center; gap: 4px; }
+.gearc .tp .gemn { font-size: 20px; color: #5a1d8a; }
+.phone .gearc .tp .gemn { font-size: 15px; }
+.evcost + .gemn, .ev .gemn { font-size: 15px; }
+.phone .costc { margin-right: 1px; }
+.phone .gearc .cost { gap: 2px 4px; flex-wrap: nowrap; }
