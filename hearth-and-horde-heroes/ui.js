@@ -84,9 +84,9 @@
   function mobCard(id, mini) {
     const c = G.BY_ID[id], a = G.attrs(me());
     const cls = `card mob ${c.tier === 3 ? 'horror' : ''} ${cardState(id)} ${sel === id ? 'sel' : ''} ${flashId === id ? 'flash' : ''}`;
-    if (mini) return `<button class="mini ${cls}" data-act="pick" data-id="${id}"><span class="nm">${esc(c.name)}</span><span class="row1">${c.gems ? gem(c.gems) : ''}${c.stone ? stone() : ''}${dropChips(c)}${lootPill(c.loot, 1)}</span></button>`;
+    if (mini) return `<button class="mini ${cls}" data-act="pick" data-id="${id}"><span class="nm">${esc(c.name)}</span><span class="row1">${c.gems ? gem(c.gems) : ''}${c.stone ? stone() : ''}${dropChips(c)}${lootPill(c.loot, c.lootN || 1)}</span></button>`;
     return `<button class="${cls}" data-act="pick" data-id="${id}" data-g="${esc(c.name[0])}" aria-label="${esc(c.name)}">
-      <span class="hd"><span class="pts">${c.gems ? gem(c.gems) : ''}${c.stone ? '<i class="stonei big" title="Portal Stone"></i>' : ''}</span><span class="rew">${lootPill(c.loot, 1)}${dropChips(c)}</span></span>
+      <span class="hd"><span class="pts">${c.gems ? gem(c.gems) : ''}${c.stone ? '<i class="stonei big" title="Portal Stone"></i>' : ''}</span><span class="rew">${lootPill(c.loot, c.lootN || 1)}${dropChips(c)}</span></span>
       <span class="nm">${esc(c.name)}</span>
       <span class="reqs">${Object.entries(c.req).map(([k, v]) => pill(k, v, a[k] < v ? 'miss' : '')).join('')}</span></button>`;
   }
@@ -221,7 +221,7 @@
         const miss = Object.entries(c.req).filter(([k, v]) => a[k] < v).map(([k, v]) => pill(k, '−' + (v - a[k]), 'miss')).join('');
         what = `${ava(p)}<span class="evn">${esc(c.name)}</span>`;
         why = plan.ok
-          ? `<span class="formula">${IC.check}<span class="op">${IC.arrow}</span>${lootPill(c.loot, 1)}${c.gems ? gem(c.gems) : ''}${dropChips(c)}${c.stone ? stone() : ''}</span>`
+          ? `<span class="formula">${IC.check}<span class="op">${IC.arrow}</span>${lootPill(c.loot, c.lootN || 1)}${c.gems ? gem(c.gems) : ''}${dropChips(c)}${c.stone ? stone() : ''}</span>`
           : `<span class="formula">${miss}<span class="no">${IC.x}</span></span>`;
         btns = `<button class="btn go" data-act="hunt" ${G.canHunt(S, sel) ? '' : 'disabled'}>${IC.weapon}Hunt</button>`;
       }

@@ -36,11 +36,12 @@ When a hero completes the quest, the round is finished so everyone has had equal
 the quest rank first, then most gems, then fewest cards.
 
 ## Mob rewards
-Every mob gives +1 to its loot attribute. Only the priciest Vermin give a portal gem (as in Splendor's first row);
+Every mob gives loot to one attribute: usually +1, sometimes +2 (2 of 20 Vermin, 5 of 15 Brutes, 5 of 12 Horrors). Only the priciest Vermin give a portal gem (as in Splendor's first row);
 many cheap Vermin and a few Brutes and Horrors drop coins instead (from the bank, up to your purse limit).
 Coins only buy gear from the merchant, where each stat point takes 1 off that colour.
 
-The merchant deals basic gear first; finer, pricier gear comes out later.
+The merchant's 48 gear cards are almost all +1 to one stat for 3 coins; only 8 are doubles (+2, or +1 to two
+stats) at 5–6 coins. No gear asks for more than 4 coins of one colour.
 If two full rounds pass where every hero only swaps coins at a full purse, the game ends there.
 
 ## Turn history

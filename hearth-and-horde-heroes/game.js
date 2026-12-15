@@ -16,11 +16,14 @@
   function gshuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(grand() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
   // [requirement amounts over different attributes, portal gems, coins dropped]
   // Like Splendor's first row, only the priciest Vermin give a gem; cheap ones pay out in coins instead.
+  // [requirement amounts over different attributes, portal gems, coins dropped, loot (+1 or +2)]
+  // Like Splendor's first row, only the priciest Vermin give a gem; cheap ones pay out in coins instead.
+  // Double loot (+2) is rare among Vermin (2 of 20), more common among Brutes (5 of 15) and Horrors (5 of 12).
   const SHAPES = {
-    1: [[[1], 0, 0], [[2], 0, 1], [[1, 1], 0, 1], [[2], 0, 0], [[1, 1], 0, 0], [[2, 1], 0, 2], [[3], 0, 1], [[2, 2], 0, 2], [[4], 1, 0], [[2, 1], 0, 0]],
-    2: [[[5], 2, 0], [[3, 3], 1, 1], [[4, 2], 1, 1], [[3, 2, 2], 1, 2], [[5, 3], 2, 0], [[4, 4], 2, 0], [[6], 3, 0], [[3, 3, 2], 2, 0], [[4, 2, 2], 1, 2], [[2, 2, 2, 2], 2, 0]],
+    1: [[[1], 0, 0, 1], [[2], 0, 1, 1], [[1, 1], 0, 1, 1], [[2], 0, 0, 1], [[1, 1], 0, 0, 1], [[2, 1], 0, 2, 1], [[3], 0, 1, 1], [[2, 2], 0, 2, 1], [[4], 1, 0, 2], [[2, 1], 0, 0, 1]],
+    2: [[[5], 2, 0, 2], [[3, 3], 1, 1, 1], [[4, 2], 1, 1, 1], [[3, 2, 2], 1, 2, 1], [[5, 3], 2, 0, 2], [[4, 4], 2, 0, 1], [[6], 3, 0, 2], [[3, 3, 2], 2, 0, 1], [[4, 2, 2], 1, 2, 1], [[2, 2, 2, 2], 2, 0, 1]],
     // Horrors lean on one or two attributes so that very different builds can each find one they match.
-    3: [[[7], 4, 0], [[6, 3], 4, 0], [[5, 5], 4, 0], [[7, 3], 5, 0], [[4, 4, 4], 4, 0], [[6, 4], 4, 0], [[8], 5, 0], [[5, 3, 3], 3, 2], [[6, 6], 5, 0], [[7, 2], 4, 0], [[5, 4], 3, 2], [[6, 3, 2], 4, 0]],
+    3: [[[7], 4, 0, 2], [[6, 3], 4, 0, 1], [[5, 5], 4, 0, 1], [[7, 3], 5, 0, 2], [[4, 4, 4], 4, 0, 1], [[6, 4], 4, 0, 2], [[8], 5, 0, 2], [[5, 3, 3], 3, 2, 1], [[6, 6], 5, 0, 2], [[7, 2], 4, 0, 1], [[5, 4], 3, 2, 1], [[6, 3, 2], 4, 0, 1]],
   };
   const NAMES = {
     1: ['Imp', 'Ghoul', 'Grave Rat', 'Bog Wisp', 'Cave Bat', 'Skulker', 'Mire Leech', 'Bone Crow', 'Gnasher', 'Ash Sprite',
@@ -35,37 +38,40 @@
   let nid = 1;
   for (const t of [1, 2, 3]) {
     for (let i = 0; i < COUNT[t]; i++) {
-      const [amts, gems, dropN] = SHAPES[t][i % SHAPES[t].length];
+      const [amts, gems, dropN, lootN] = SHAPES[t][i % SHAPES[t].length];
       const pickAttrs = gshuffle(ATTRS.slice()), req = {};
       // Heroes start at 0, so every point a card asks for must be earned.
       amts.forEach((a, j) => { req[pickAttrs[j]] = a + START; });
       const drop = dropN ? { [COIN_OF[ATTRS[(i + 2) % 5]]]: dropN } : null;
-      CARDS.push({ id: nid++, kind: 'mob', tier: t, name: NAMES[t][i], req, loot: ATTRS[i % 5], gems, drop, stone: t === 3 });
+      CARDS.push({ id: nid++, kind: 'mob', tier: t, name: NAMES[t][i], req, loot: ATTRS[i % 5], lootN, gems, drop, stone: t === 3 });
     }
   }
   // Gear: [name, type, fx, cost]. One piece of gear per turn, like one development card.
-  const GEAR_DEF = [
-    ['Hatchet', 'weapon', { str: 1 }, { iron: 3 }], ['Short Spear', 'weapon', { str: 1 }, { iron: 2, hide: 1 }], ['Cudgel', 'weapon', { str: 1 }, { iron: 2, grain: 1 }],
-    ['Longsword', 'weapon', { str: 2 }, { iron: 4, hide: 1 }], ['War Axe', 'weapon', { str: 2 }, { iron: 5 }], ['Spiked Flail', 'weapon', { str: 1, hp: 1 }, { iron: 3, grain: 2 }],
-    ['Twin Daggers', 'weapon', { dex: 1 }, { hide: 3 }], ['Hunting Knife', 'weapon', { dex: 1 }, { hide: 2, feather: 1 }], ['Rapier', 'weapon', { dex: 2 }, { hide: 4, iron: 1 }],
-    ['Hunting Bow', 'weapon', { dex: 1, spd: 1 }, { hide: 3, feather: 2 }], ['Whip', 'weapon', { dex: 2 }, { hide: 5 }], ['Throwing Stars', 'weapon', { dex: 1 }, { hide: 2, rune: 1 }],
-    ['Sling', 'trinket', { spd: 1 }, { feather: 3 }], ['Swift Boots', 'trinket', { spd: 1 }, { feather: 2, hide: 1 }], ['Riding Spurs', 'trinket', { spd: 1 }, { feather: 2, iron: 1 }],
-    ["Dancer's Sash", 'trinket', { spd: 2 }, { feather: 4, rune: 1 }], ['Windchime', 'trinket', { spd: 2 }, { feather: 5 }], ['Fox Mask', 'trinket', { spd: 1, dex: 1 }, { feather: 3, hide: 2 }],
-    ['Ember Wand', 'spell', { wis: 1 }, { rune: 3 }], ['Frost Charm', 'spell', { wis: 1 }, { rune: 2, feather: 1 }], ['Apprentice Tome', 'spell', { wis: 1 }, { rune: 2, grain: 1 }],
-    ['Flame Staff', 'spell', { wis: 2 }, { rune: 4, iron: 1 }], ['Storm Orb', 'spell', { wis: 2 }, { rune: 5 }], ["Sage's Circlet", 'spell', { wis: 1, spd: 1 }, { rune: 3, feather: 2 }],
-    ['Padded Coat', 'armor', { hp: 1 }, { grain: 3 }], ['Hearty Stew', 'meal', { hp: 1 }, { grain: 2, hide: 1 }], ['Trail Bread', 'meal', { hp: 1 }, { grain: 2, rune: 1 }],
-    ['Chainmail', 'armor', { hp: 2 }, { grain: 4, iron: 1 }], ['Harvest Feast', 'meal', { hp: 2 }, { grain: 5 }], ['Ranger Cloak', 'armor', { hp: 1, dex: 1 }, { grain: 3, hide: 2 }],
-    ['Gauntlets', 'armor', { str: 1, wis: 1 }, { iron: 2, rune: 2, grain: 1 }], ['Troll Jerky', 'meal', { hp: 1, str: 1 }, { grain: 3, iron: 2 }],
-    // finer gear: pricier, bigger steps, so strong heroes keep something to buy
-    ['Greatsword', 'weapon', { str: 3 }, { iron: 6, hide: 2 }], ['Warhammer', 'weapon', { str: 2, hp: 1 }, { iron: 5, grain: 3 }],
-    ['Elven Bow', 'weapon', { dex: 3 }, { hide: 6, feather: 2 }], ['Shadow Blades', 'weapon', { dex: 2, spd: 1 }, { hide: 5, feather: 3 }],
-    ['Winged Boots', 'trinket', { spd: 3 }, { feather: 6, hide: 2 }], ['Courier Cloak', 'trinket', { spd: 2, hp: 1 }, { feather: 5, grain: 3 }],
-    ['Archmage Staff', 'spell', { wis: 3 }, { rune: 6, feather: 2 }], ['Grimoire', 'spell', { wis: 2, str: 1 }, { rune: 5, iron: 3 }],
-    ['Plate Armor', 'armor', { hp: 3 }, { grain: 6, iron: 2 }], ['Royal Feast', 'meal', { hp: 2, wis: 1 }, { grain: 5, rune: 3 }],
-    ['Battle Banner', 'trinket', { str: 1, dex: 1, spd: 1 }, { iron: 3, hide: 3, feather: 3 }], ['Sage Lantern', 'trinket', { wis: 1, hp: 1, dex: 1 }, { rune: 3, grain: 3, hide: 3 }],
-    ['Iron Rations', 'meal', { hp: 1 }, { grain: 2, iron: 2 }], ['Leather Vest', 'armor', { dex: 1 }, { hide: 2, grain: 2 }],
-    ['Spell Scroll', 'spell', { wis: 1 }, { rune: 2, hide: 2 }], ['Quick Draw Holster', 'trinket', { spd: 1 }, { feather: 2, rune: 2 }],
-  ];
+  // Gear: [name, type, fx, cost]. Almost all gear is +1 to one stat; doubles (+2, or +1 to two stats) are rare.
+  const SINGLE = {
+    str: [['Hatchet', 'weapon'], ['Short Spear', 'weapon'], ['Cudgel', 'weapon'], ['Iron Knuckles', 'weapon'], ['Hand Axe', 'weapon'], ['Mace', 'weapon'], ['Whetstone', 'trinket'], ['Spiked Club', 'weapon']],
+    dex: [['Twin Daggers', 'weapon'], ['Hunting Knife', 'weapon'], ['Throwing Stars', 'weapon'], ['Leather Gloves', 'armor'], ['Short Bow', 'weapon'], ['Leather Vest', 'armor'], ['Climbing Hook', 'trinket'], ['Dart Pouch', 'weapon']],
+    spd: [['Sling', 'weapon'], ['Swift Boots', 'trinket'], ['Riding Spurs', 'trinket'], ['Windchime', 'trinket'], ['Quick Draw Holster', 'trinket'], ['Feather Cloak', 'armor'], ['Light Saddle', 'trinket'], ["Runner's Wrap", 'trinket']],
+    wis: [['Ember Wand', 'spell'], ['Frost Charm', 'spell'], ['Apprentice Tome', 'spell'], ['Spell Scroll', 'spell'], ['Rune Stone', 'trinket'], ['Candle of Insight', 'trinket'], ['Herb Satchel', 'trinket'], ['Star Chart', 'spell']],
+    hp: [['Padded Coat', 'armor'], ['Hearty Stew', 'meal'], ['Trail Bread', 'meal'], ['Iron Rations', 'meal'], ['Wooden Shield', 'armor'], ['Healing Salve', 'meal'], ['Wool Cloak', 'armor'], ['Smoked Ham', 'meal']],
+  };
+  // Price patterns for a +1 card: m = the stat's own colour, a–d = the other colours in order.
+  const PRICES = [{ m: 3 }, { m: 2, a: 1 }, { m: 2, b: 1 }, { m: 1, a: 1, b: 1 }, { m: 1, c: 1, d: 1 }, { m: 2, c: 1 }, { m: 2, d: 1 }, { m: 1, a: 1, c: 1 }];
+  const GEAR_DEF = [];
+  for (const [at, list] of Object.entries(SINGLE)) {
+    const m = COIN_OF[at], others = COLORS.filter((k) => k !== m);
+    list.forEach(([name, type], i) => {
+      const cost = {};
+      for (const [slot, n] of Object.entries(PRICES[i])) { const k = slot === 'm' ? m : others['abcd'.indexOf(slot)]; cost[k] = (cost[k] || 0) + n; }
+      GEAR_DEF.push([name, type, { [at]: 1 }, cost]);
+    });
+  }
+  GEAR_DEF.push(
+    ['Longsword', 'weapon', { str: 2 }, { iron: 4, hide: 2 }], ['Rapier', 'weapon', { dex: 2 }, { hide: 4, feather: 2 }],
+    ['Winged Boots', 'trinket', { spd: 2 }, { feather: 4, rune: 2 }], ['Flame Staff', 'spell', { wis: 2 }, { rune: 4, grain: 2 }],
+    ['Chainmail', 'armor', { hp: 2 }, { grain: 4, iron: 2 }], ['Hunting Bow', 'weapon', { dex: 1, spd: 1 }, { hide: 3, feather: 2 }],
+    ['Gauntlets', 'armor', { str: 1, wis: 1 }, { iron: 3, rune: 2 }], ['Ranger Cloak', 'armor', { hp: 1, dex: 1 }, { grain: 3, hide: 2 }],
+  );
   for (const [name, type, fx, cost] of GEAR_DEF) CARDS.push({ id: nid++, kind: 'gear', name, type, fx, cost });
   const MERC_DEF = [
     ['Bram the Axe', { str: 5, hp: 5 }], ['Sister Vey', { wis: 5, hp: 5 }], ['Quill', { dex: 5, spd: 5 }], ['Old Harrow', { str: 5, wis: 5 }],
@@ -125,9 +131,7 @@
       s.decks[t] = shuffle(s, CARDS.filter((c) => c.kind === 'mob' && c.tier === t).map((c) => c.id));
       s.rows[t] = s.decks[t].splice(0, 4);
     }
-    // Basic gear is dealt first; the finer (pricier) gear sits under it and comes out as heroes grow.
-    const gear = CARDS.filter((c) => c.kind === 'gear'), fine = (c) => Object.values(c.cost).reduce((a, b) => a + b, 0) >= 8;
-    s.shopDeck = shuffle(s, gear.filter((c) => !fine(c)).map((c) => c.id)).concat(shuffle(s, gear.filter(fine).map((c) => c.id)));
+    s.shopDeck = shuffle(s, CARDS.filter((c) => c.kind === 'gear').map((c) => c.id));
     s.shop = s.shopDeck.splice(0, 4);
     s.mercRow = shuffle(s, CARDS.filter((c) => c.kind === 'merc').map((c) => c.id)).slice(0, n + 1);
     s.start = 0; // hero 1 starts every round; play goes around the table in seat order, as in Splendor
@@ -143,7 +147,7 @@
   function attrs(p) {
     const a = { str: START, dex: START, spd: START, wis: START, hp: START };
     for (const id of p.gear) for (const [k, v] of Object.entries(BY_ID[id].fx)) a[k] += v;
-    for (const id of p.trophies) a[BY_ID[id].loot]++;
+    for (const id of p.trophies) a[BY_ID[id].loot] += BY_ID[id].lootN;
     return a;
   }
   const gems = (p) => p.trophies.reduce((n, id) => n + BY_ID[id].gems, 0) + p.mercs.length * MERC_GEMS;
@@ -261,7 +265,7 @@
       const g = Math.min(n, s.supply[k], PURSE - coinCount(p));
       if (g > 0) { p.tokens[k] += g; s.supply[k] -= g; got[k] = g; }
     }
-    say(s, p.name + ' hunted the ' + c.name + ': +1 ' + c.loot.toUpperCase() + (c.gems ? ', ' + c.gems + ' gem' + (c.gems > 1 ? 's' : '') : '') +
+    say(s, p.name + ' hunted the ' + c.name + ': +' + c.lootN + ' ' + c.loot.toUpperCase() + (c.gems ? ', ' + c.gems + ' gem' + (c.gems > 1 ? 's' : '') : '') +
       Object.entries(got).map(([k, g]) => ', ' + g + ' ' + k).join('') + (c.stone ? ', and a Portal Stone' : '') + '.', 'good');
     s.last = { who: s.cur, what: 'hunt', id, got }; ev(s, s.last);
     return endTurn(s);
@@ -367,7 +371,7 @@
     const hunts = legalMoves(s).filter((m) => m.act === 'hunt').map((m) => BY_ID[m.id]);
     const needStone = QUESTS[s.quest].stones && !stones(p);
     if (hunts.length) {
-      const worth = (c) => (c.stone && needStone ? 10 : 0) + c.gems * 1.5 + (c.drop ? Object.values(c.drop)[0] * 0.4 : 0) + 0.5;
+      const worth = (c) => (c.stone && needStone ? 10 : 0) + c.gems * 1.5 + (c.drop ? Object.values(c.drop)[0] * 0.4 : 0) + (c.lootN || 1) * 0.5;
       hunts.sort((x, y) => worth(y) - worth(x));
       return hunt(s, hunts[0].id);
     }
