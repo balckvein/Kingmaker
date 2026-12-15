@@ -391,3 +391,12 @@ b.no { font: 800 24px var(--body); }
 .phone .history .ev { font-size: 14px; } .phone .history .ev .evn { font-size: 14px; }
 .phone .history .ev:nth-child(n+2) { display: flex; }
 .phone .titlebar .title { display: none; } .phone .titlebar { justify-content: flex-start; }
+.phone .card .hd { flex-wrap: wrap; row-gap: 1px; }
+.phone .pts { flex-wrap: nowrap; }
+.phone .drop { margin-left: 0; }
+.phone .drop .chip { width: 17px; height: 17px; } .phone .drop .chip b { font-size: 8.5px; }
+.drop .chip { width: 22px; height: 22px; } .drop .chip b { font-size: 10px; }
+.card .pts { flex-wrap: nowrap; }
+.mob .nm { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.rew { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; }
+.phone .rew { flex-direction: row; align-items: center; gap: 2px; }
