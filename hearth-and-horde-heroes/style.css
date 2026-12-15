@@ -499,3 +499,9 @@ html, body { overflow: clip; }
 .mob .reqs { flex-shrink: 0; }
 .pill { font-size: 15px; padding: 1px 7px 1px 4px; } .pill svg { width: 15px; height: 15px; }
 .phone .pill { font-size: 15px; padding: 0 5px 0 3px; } .phone .pill svg { width: 14px; height: 14px; }
+
+/* Fixed price on gear cards; a green circle means you have that colour covered (stat + coins). */
+.costc { margin-right: 2px; }
+.costc.have .chip { box-shadow: 0 0 0 3px var(--good), 0 1px 0 #0008; }
+.phone .costc.have .chip { box-shadow: 0 0 0 2px var(--good), 0 1px 0 #0008; }
+.costc.short .chip { box-shadow: 0 1px 0 #0008; }

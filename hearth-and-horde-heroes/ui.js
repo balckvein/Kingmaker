@@ -90,13 +90,13 @@
       <span class="nm">${esc(c.name)}</span>
       <span class="reqs">${Object.entries(c.req).map(([k, v]) => pill(k, v, a[k] < v ? 'miss' : '')).join('')}</span></button>`;
   }
-  // Per colour on a gear card: the coins you still pay, with a badge for what your stat in that colour covers.
+  // A gear card always shows its printed price. A coin is circled when you can cover that colour
+  // with your matching stat plus the coins of that colour you hold.
   function costParts(c) {
     const p = me(), a = G.attrs(p);
     return Object.entries(c.cost).map(([k, n]) => {
-      const at = G.ATTR_OF[k], cov = Math.min(n, Math.max(0, a[at] - G.START)), pay = n - cov;
-      const short = pay > p.tokens[k]; // red ring: you don't hold enough of this colour (gold may still cover it)
-      return `<span class="costc ${short ? 'short' : ''}" title="${n} ${COIN_NAME[k]}${cov ? `, ${cov} covered by ${ATTR_NAME[at]}` : ''}${short ? `, you have ${p.tokens[k]}` : ''}">${pay ? chip(k, pay) : `<span class="paid c-${at}">${IC.check}</span>`}${cov ? `<span class="cov c-${at}">${IC[at]}${cov}</span>` : ''}</span>`;
+      const have = a[G.ATTR_OF[k]] - G.START + p.tokens[k] >= n;
+      return `<span class="costc ${have ? 'have' : ''}" title="${n} ${COIN_NAME[k]}">${chip(k, n)}</span>`;
     }).join('');
   }
   function gearCard(id, mini) {
@@ -206,13 +206,10 @@
     } else if (sel) {
       const c = G.BY_ID[sel], heldIt = p.held.includes(sel);
       if (c.kind === 'gear') {
-        // price − what your stats cover = coins to pay → what the gear gives
-        const price = G.gearPrice(p, c), a = G.attrs(p);
-        const printed = Object.entries(c.cost).map(([k, n]) => chip(k, n)).join('');
-        const covered = Object.entries(c.cost).map(([k, n]) => [G.ATTR_OF[k], Math.min(n, Math.max(0, a[G.ATTR_OF[k]] - G.START))]).filter(([, v]) => v).map(([at, v]) => pill(at, v)).join('');
-        const pay = G.COLORS.filter((k) => price.need[k]).map((k) => chip(k, price.need[k])).join('') + (price.coins.gold && price.ok ? `<span class="op">(</span>${chip('gold', price.coins.gold)}<span class="op">)</span>` : '');
+        // the fixed price (circled where you have it covered) → what the gear gives
+        const price = G.gearPrice(p, c);
         what = `${ava(p)}<span class="evn">${esc(c.name)}</span>`;
-        why = `<span class="formula buyf">${printed}${covered ? `<span class="op">−</span>${covered}<span class="op">=</span>${pay || `<span class="free">${IC.check}</span>`}` : ''}<span class="op">${IC.arrow}</span>${Object.entries(c.fx).map(([k, v]) => lootPill(k, v)).join('')}</span>`;
+        why = `<span class="formula buyf">${costParts(c)}<span class="op">${IC.arrow}</span>${Object.entries(c.fx).map(([k, v]) => lootPill(k, v)).join('')}</span>`;
         if (!G.canBuy(S, sel)) {
           const missing = G.COLORS.map((k) => [k, Math.max(0, price.need[k] - p.tokens[k])]).filter(([, n]) => n);
           const lack = missing.reduce((n, [, m]) => n + m, 0) - p.tokens.gold;
