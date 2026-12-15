@@ -235,13 +235,7 @@
       why = `<span class="formula">${IC.coins}<span class="op">/</span>${IC.card}</span>`;
       if (!G.legalMoves(S).length) btns = `<button class="btn" data-act="pass">${IC.x}Pass</button>`;
     }
-    const groups = [];
-    for (const e of S.events || []) {
-      const g = groups[groups.length - 1];
-      if ((e.what === 'merc' || e.what === 'done') && g && g[0].who === e.who) g.push(e); else groups.push([e]);
-    }
-    const log = groups.slice(-3).reverse().map(evGroup).join('');
-    return `${head}<div class="what">${what}</div><div class="why">${why}</div>${btns ? `<div class="btns">${btns}</div>` : ''}<div class="log">${log}</div>`;
+    return `${head}<div class="what">${what}</div><div class="why">${why}</div>${btns ? `<div class="btns">${btns}</div>` : ''}`;
   }
   function coinHint() {
     const p = me();
@@ -267,6 +261,24 @@
       <button class="go" data-act="begin">${IC.first}Start turn</button></div></div>`;
   }
   // Every move of the game, newest first, grouped by round, so you can follow what the computer heroes did.
+  // Moves grouped one per turn: the action, then anything automatic it caused (a mercenary joining, quest complete).
+  function turnGroups() {
+    const groups = [];
+    for (const e of S.events || []) {
+      const g = groups[groups.length - 1];
+      if ((e.what === 'merc' || e.what === 'done') && g && g[0].who === e.who) g.push(e); else groups.push([e]);
+    }
+    return groups;
+  }
+  // The strip under the merchant: newest move first, with a round marker where the round changes.
+  function feed() {
+    let h = '', round = null;
+    for (const g of turnGroups().slice(-24).reverse()) {
+      if (g[0].round !== round) { round = g[0].round; h += `<span class="fround">${IC.moon}<b>${round}</b></span>`; }
+      h += evGroup(g);
+    }
+    return `<button class="fopen" data-act="hist" aria-label="Full history">${IC.scroll}</button><div class="fitems">${h || '<span class="small">—</span>'}</div>`;
+  }
   function historySheet() {
     const groups = [];
     for (const e of S.events || []) {
@@ -314,6 +326,7 @@
     $('tabs').innerHTML = `<button data-act="tab" data-t="merc" aria-pressed="${tab === 'merc'}" aria-label="Mercenaries">${IC.merc}<b>${S.mercRow.length}</b></button><button data-act="tab" data-t="held" aria-pressed="${tab === 'held'}" aria-label="Held cards">${IC.hold}<b>${me().held.length}</b></button>`;
     $('side').dataset.tab = tab;
     $('turnbar').innerHTML = turnbar();
+    $('feed').innerHTML = feed();
     $('overlay').innerHTML = showSetup ? setupSheet() : showHistory ? historySheet() : S.over && !hideEnd ? endSheet() : needHandover() ? handoverSheet() : '';
     try { localStorage.setItem(SAVE, JSON.stringify(S)); } catch (e) { /* optional */ }
     scheduleBot();

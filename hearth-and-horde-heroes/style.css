@@ -463,3 +463,39 @@ html, body { overflow: clip; }
 .phone .rew { flex-direction: column; align-items: flex-end; gap: 1px; }
 .phone .pts { font-size: 19px; }
 .phone .stonei.big { width: 12px; height: 14px; }
+
+/* Recent moves strip under the merchant row; the coin bank runs the full height beside both. */
+.centre { grid-template-rows: minmax(0, 1fr) auto; }
+#rows { grid-column: 1; grid-row: 1; }
+#bank { grid-column: 2; grid-row: 1 / 3; }
+.feed { grid-column: 1; grid-row: 2; display: flex; align-items: flex-start; gap: 8px; height: 66px; padding: 6px 8px; border-radius: 10px; background: #00000059; border: 1px solid #ffffff17; overflow: clip; }
+.fopen { flex: none; border: 1px solid #ffffff2a; background: #0000004a; color: var(--brass); border-radius: 7px; width: 32px; height: 32px; display: grid; place-items: center; padding: 0; }
+.fopen svg { width: 18px; height: 18px; }
+.fitems { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; overflow: clip; max-height: 100%; }
+.fitems .ev { flex: none; padding: 2px 8px 2px 2px; border-radius: 99px; background: #ffffff0d; color: var(--text); font-size: 14px; }
+.fitems .ev:first-of-type { background: #d8a94433; box-shadow: inset 0 0 0 1.5px #d8a94488; }
+.fitems .ev .evn { font-size: 15px; max-width: 150px; }
+.fround { flex: none; display: inline-flex; align-items: center; gap: 3px; color: var(--brass); font: 600 17px var(--display); }
+.fround svg { width: 13px; height: 13px; }
+.phone .feed { height: 30px; padding: 3px 5px; gap: 5px; border-radius: 7px; }
+.phone .fopen { width: 22px; height: 22px; } .phone .fopen svg { width: 13px; height: 13px; }
+.phone .fitems { gap: 3px 6px; flex-wrap: nowrap; }
+.phone .fitems .ev { font-size: 12px; padding: 1px 6px 1px 1px; }
+.phone .fitems .ev .ava { width: 18px; height: 18px; font-size: 11px; }
+.phone .fitems .ev .evn { font-size: 12px; max-width: 90px; }
+.phone .fitems .ev > svg { width: 13px; height: 13px; }
+.phone .fitems .ev .chip { width: 15px; height: 15px; } .phone .fitems .ev .chip b { font-size: 8px; }
+.phone .fitems .ev .gemn { font-size: 13px; }
+.phone .fround { font-size: 13px; } .phone .fround svg { width: 10px; height: 10px; }
+.phone .fitems .ev { display: inline-flex; }
+.feed { height: 74px; }
+.fitems .ev { line-height: 1; min-height: 28px; }
+/* The strip must never widen the card area: it clips instead. */
+.centre { grid-template-columns: minmax(0, 1fr) 92px; }
+.phone .centre { grid-template-columns: minmax(0, 1fr) 50px; }
+.feed, .fitems, #rows { min-width: 0; }
+/* Mob names keep their two lines; requirements sit below them, never on top. */
+.card .nm { font-size: 17px; flex-shrink: 0; }
+.mob .reqs { flex-shrink: 0; }
+.pill { font-size: 15px; padding: 1px 7px 1px 4px; } .pill svg { width: 15px; height: 15px; }
+.phone .pill { font-size: 15px; padding: 0 5px 0 3px; } .phone .pill svg { width: 14px; height: 14px; }
