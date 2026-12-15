@@ -451,3 +451,15 @@ html, body { overflow: clip; }
 .phone .pill { font-size: 15px; padding: 0 5px 0 3px; }
 .phone .reqs { gap: 2px; }
 .phone .card { gap: 1px; }
+
+.costc.short .chip { box-shadow: 0 0 0 2.5px var(--bad), 0 1px 0 #0008; }
+.short-line { margin-top: 4px; font-size: 18px; }
+.short-line .chip b { font-size: 12px; }
+.turnbar .why { display: flex; flex-direction: column; gap: 2px; }
+.phone .short-line { font-size: 14px; margin-top: 2px; }
+
+/* Phone mob cards: gems + stone on the left, loot with any coin drop stacked on the right; never wrap the top. */
+.phone .card .hd { flex-wrap: nowrap; }
+.phone .rew { flex-direction: column; align-items: flex-end; gap: 1px; }
+.phone .pts { font-size: 19px; }
+.phone .stonei.big { width: 12px; height: 14px; }

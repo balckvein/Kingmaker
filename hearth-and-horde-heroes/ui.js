@@ -92,10 +92,11 @@
   }
   // Per colour on a gear card: the coins you still pay, with a badge for what your stat in that colour covers.
   function costParts(c) {
-    const a = G.attrs(me());
+    const p = me(), a = G.attrs(p);
     return Object.entries(c.cost).map(([k, n]) => {
       const at = G.ATTR_OF[k], cov = Math.min(n, Math.max(0, a[at] - G.START)), pay = n - cov;
-      return `<span class="costc" title="${n} ${COIN_NAME[k]}${cov ? `, ${cov} covered by ${ATTR_NAME[at]}` : ''}">${pay ? chip(k, pay) : `<span class="paid c-${at}">${IC.check}</span>`}${cov ? `<span class="cov c-${at}">${IC[at]}${cov}</span>` : ''}</span>`;
+      const short = pay > p.tokens[k]; // red ring: you don't hold enough of this colour (gold may still cover it)
+      return `<span class="costc ${short ? 'short' : ''}" title="${n} ${COIN_NAME[k]}${cov ? `, ${cov} covered by ${ATTR_NAME[at]}` : ''}${short ? `, you have ${p.tokens[k]}` : ''}">${pay ? chip(k, pay) : `<span class="paid c-${at}">${IC.check}</span>`}${cov ? `<span class="cov c-${at}">${IC[at]}${cov}</span>` : ''}</span>`;
     }).join('');
   }
   function gearCard(id, mini) {
@@ -209,9 +210,14 @@
         const price = G.gearPrice(p, c), a = G.attrs(p);
         const printed = Object.entries(c.cost).map(([k, n]) => chip(k, n)).join('');
         const covered = Object.entries(c.cost).map(([k, n]) => [G.ATTR_OF[k], Math.min(n, Math.max(0, a[G.ATTR_OF[k]] - G.START))]).filter(([, v]) => v).map(([at, v]) => pill(at, v)).join('');
-        const pay = G.COLORS.filter((k) => price.need[k]).map((k) => chip(k, price.need[k])).join('') + (price.coins.gold ? `<span class="op">(</span>${chip('gold', price.coins.gold)}<span class="op">)</span>` : '');
+        const pay = G.COLORS.filter((k) => price.need[k]).map((k) => chip(k, price.need[k])).join('') + (price.coins.gold && price.ok ? `<span class="op">(</span>${chip('gold', price.coins.gold)}<span class="op">)</span>` : '');
         what = `${ava(p)}<span class="evn">${esc(c.name)}</span>`;
         why = `<span class="formula buyf">${printed}${covered ? `<span class="op">−</span>${covered}<span class="op">=</span>${pay || `<span class="free">${IC.check}</span>`}` : ''}<span class="op">${IC.arrow}</span>${Object.entries(c.fx).map(([k, v]) => lootPill(k, v)).join('')}</span>`;
+        if (!G.canBuy(S, sel)) {
+          const missing = G.COLORS.map((k) => [k, Math.max(0, price.need[k] - p.tokens[k])]).filter(([, n]) => n);
+          const lack = missing.reduce((n, [, m]) => n + m, 0) - p.tokens.gold;
+          why += `<span class="formula short-line"><span class="no">${IC.x}</span>${missing.map(([k, n]) => `<span class="costc short">${chip(k, '−' + n)}</span>`).join('')}${p.tokens.gold ? `<span class="op">${IC.plus}</span>${chip('gold', p.tokens.gold)}<span class="op">=</span><b class="no">−${lack}</b>` : ''}</span>`;
+        }
         btns = `<button class="btn go" data-act="buy" ${G.canBuy(S, sel) ? '' : 'disabled'}>${IC.cart}Buy</button>`;
       } else {
         const plan = G.huntPlan(p, c), a = G.attrs(p);
@@ -377,7 +383,7 @@
     const phone = h < 560 || w < 960;
     document.body.classList.toggle('phone', phone);
     // On a phone the table is 380 tall and as wide as the screen's shape allows, so nothing is wasted at the sides.
-    const H = phone ? 380 : 720, W = phone ? Math.max(760, Math.min(1000, Math.round((H * w) / h))) : 1280;
+    const H = phone ? 380 : 720, W = phone ? Math.max(860, Math.min(1000, Math.round((H * w) / h))) : 1280;
     $('stage').style.width = phone ? W + 'px' : '';
     $('stage').style.transform = `translate(-50%, -50%) scale(${Math.min(w / W, h / H)})`;
   }
