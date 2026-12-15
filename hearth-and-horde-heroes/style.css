@@ -359,3 +359,11 @@ b.no { font: 800 24px var(--body); }
 .handover .go { align-self: center; display: inline-flex; align-items: center; gap: 8px; }
 .phone .handover { width: 380px; }
 .phone .handover .who .ava { width: 48px; height: 48px; font-size: 26px; } .phone .handover .who h2 { font-size: 36px; }
+
+.giveback { gap: 4px; font-size: 20px; }
+.giveback b { font: 800 18px var(--body); }
+.gb { position: relative; border: 0; background: none; padding: 0; }
+.gb .chip { width: 30px; height: 30px; } .gb .chip b { font-size: 14px; }
+.gb .pick { position: absolute; right: -6px; top: -6px; background: var(--bad); color: #fff; border-radius: 99px; font-size: 12px; font-weight: 800; padding: 0 4px; }
+.phone .gb .chip { width: 24px; height: 24px; } .phone .gb .chip b { font-size: 12px; }
+.phone .giveback { font-size: 16px; } .phone .giveback b { font-size: 15px; }

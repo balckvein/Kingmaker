@@ -37,7 +37,7 @@
     arrow: sv('<path d="M4 12h15M13 6l6 6-6 6"/>'),
     skull: sv('<path d="M12 3a8 8 0 0 0-5 14v3h10v-3a8 8 0 0 0-5-14z"/><circle cx="9" cy="11" r="1.6" fill="currentColor"/><circle cx="15" cy="11" r="1.6" fill="currentColor"/>'),
   };
-  let S = null, sel = null, coins = [], botTimer = null, flashId = null;
+  let S = null, sel = null, coins = [], back = [], botTimer = null, flashId = null;
   let setup = { n: 2, names: SEAT_NAMES.slice(), bots: [false, true, true, true], ending: 'stone' };
 
   const $ = (id) => document.getElementById(id);
@@ -175,9 +175,15 @@
     if (S.over) { what = `${IC.portal}${IC.check}`; }
     else if (p.bot) { what = `${ava(p)}<span class="spin">${IC.wait}</span>`; }
     else if (coins.length) {
-      const ok = G.canTake(S, coins);
+      // Over the purse limit: tap coins to give back (purse + the ones being taken).
+      const over = G.overBy(p, coins), shape = G.canTake(S, coins), ok = shape && G.canTake(S, coins, back);
       what = `${ava(p)}${IC.coins}${coins.map((k) => chip(k, '')).join('')}`;
-      if (!ok) why = coinHint();
+      if (!shape) why = coinHint();
+      else if (over) {
+        const have = { ...p.tokens }; for (const k of coins) have[k]++; for (const k of back) have[k]--;
+        why = `<span class="formula giveback"><span class="op">${IC.arrow}</span><b class="${back.length === over ? '' : 'no'}">${back.length}/${over}</b>
+          ${[...G.COLORS, 'gold'].filter((k) => have[k] > 0 || back.includes(k)).map((k) => `<button class="gb" data-act="back" data-k="${k}" aria-label="Give back ${COIN_NAME[k]}">${chip(k, have[k])}${back.filter((x) => x === k).length ? `<span class="pick">−${back.filter((x) => x === k).length}</span>` : ''}</button>`).join('')}</span>`;
+      }
       btns = `<button class="btn go" data-act="take" ${ok ? '' : 'disabled'}>${IC.check}Take</button><button class="btn icon" data-act="clear" aria-label="Cancel">${IC.x}</button>`;
     } else if (typeof sel === 'string') {
       const t = +sel.slice(4);
@@ -218,7 +224,6 @@
   }
   function coinHint() {
     const p = me();
-    if (G.coinCount(p) + coins.length > G.PURSE) return `<span class="formula">${IC.coins}<b class="no">${G.coinCount(p) + coins.length}</b><span class="op">/</span><b>${G.PURSE}</b></span>`;
     if (coins.length === 2 && coins[0] === coins[1]) return `<span class="formula">${chip(coins[0], '')}<b class="no">${S.supply[coins[0]]}</b><span class="op">&lt;</span><b>4</b></span>`;
     return `<span class="formula">${chip('iron', '')}${chip('hide', '')}${chip('feather', '')}<span class="op">/</span>${chip('rune', '')}${chip('rune', '')}</span>`;
   }
@@ -277,7 +282,7 @@
       setTimeout(() => { flashId = null; }, 1300);
     }, 900);
   }
-  function act(fn) { if (fn()) { flashId = null; sel = null; coins = []; lockUntil = Date.now() + 600; } render(); }
+  function act(fn) { if (fn()) { flashId = null; sel = null; coins = []; back = []; lockUntil = Date.now() + 600; } render(); }
 
   document.addEventListener('click', (ev) => {
     const b = ev.target.closest('[data-act]');
@@ -305,11 +310,17 @@
       if (n === 0 && coins.length < 3 && new Set(coins).size === coins.length) coins.push(k);
       else if (n === 1 && coins.length === 1) coins.push(k);
       else coins = coins.filter((x) => x !== k);
+      back = [];
       return render();
     }
     if (a === 'pick') { coins = []; const id = b.dataset.id; sel = id.startsWith('deck') ? id : +id; return render(); }
-    if (a === 'clear') { sel = null; coins = []; return render(); }
-    if (a === 'take') return act(() => G.take(S, coins));
+    if (a === 'clear') { sel = null; coins = []; back = []; return render(); }
+    if (a === 'take') return act(() => G.take(S, coins, back));
+    if (a === 'back') {
+      const k = b.dataset.k, have = { ...me().tokens }; for (const c of coins) have[c]++; for (const c of back) have[c]--;
+      if (have[k] > 0 && back.length < G.overBy(me(), coins)) back.push(k); else { const i = back.indexOf(k); if (i >= 0) back.splice(i, 1); }
+      return render();
+    }
     if (a === 'buy') return act(() => G.buy(S, sel));
     if (a === 'hunt') return act(() => G.hunt(S, sel));
     if (a === 'hold') return act(() => G.hold(S, sel));
