@@ -8,7 +8,7 @@
   const COIN_OF = { str: 'iron', dex: 'hide', spd: 'feather', wis: 'rune', hp: 'grain' };
   const ATTR_OF = { iron: 'str', hide: 'dex', feather: 'spd', rune: 'wis', grain: 'hp' };
   const SUPPLY = { 2: 5, 3: 6, 4: 7 }, GOLD = 5;
-  const PURSE = 10, HOLD_MAX = 3, START = 1, MERC_GEMS = 3;
+  const PURSE = 10, HOLD_MAX = 3, START = 0, MERC_GEMS = 3;
   const RALLY_MAX = 2, RALLY_COST = 2;   // coins can cover up to 2 missing points on a hunt, 2 coins per point
 
   // ── card lists (fixed; only the shuffle changes between games) ──
@@ -37,7 +37,7 @@
     for (let i = 0; i < COUNT[t]; i++) {
       const [amts, gems] = SHAPES[t][i % SHAPES[t].length];
       const pickAttrs = gshuffle(ATTRS.slice()), req = {};
-      // Printed numbers sit on top of the starting 1, so every point a card asks for must be earned.
+      // Heroes start at 0, so every point a card asks for must be earned.
       amts.forEach((a, j) => { req[pickAttrs[j]] = a + START; });
       CARDS.push({ id: nid++, kind: 'mob', tier: t, name: NAMES[t][i], req, loot: ATTRS[i % 5], gems, stone: t === 3 });
     }
@@ -74,7 +74,7 @@
     stone: { name: 'The Portal Stone', text: 'Reach 15 portal gems and carry a Portal Stone (from any Horror).', gems: 15, stones: 1 },
     blades: { name: 'Captain of Blades', text: 'Reach 12 portal gems with a mercenary at your side.', gems: 12, mercs: 1 },
     paths: { name: 'Clear Every Path', text: 'Reach 11 portal gems with a trophy from every row.', gems: 11, everyRow: true },
-    rounded: { name: 'The Rounded Hero', text: 'Reach 12 portal gems with at least 5 in every attribute.', gems: 12, allAttr: 5 },
+    rounded: { name: 'The Rounded Hero', text: 'Reach 12 portal gems with at least 4 in every attribute.', gems: 12, allAttr: 4 },
     battle: { name: 'Final Battle', text: 'Reach 15 portal gems. When the game ends, every hero who matches the Gatewright gains 3 gems.', gems: 15, battle: true },
   };
   const ENDINGS = {
@@ -119,7 +119,7 @@
     s.start = 0; // the first player of the round; it passes to the left every round so no seat always goes first
     if (s.ending === 'quest') { const keys = ['seal', 'stone', 'blades', 'paths', 'rounded']; s.quest = keys[Math.floor(rnd(s) * keys.length)]; }
     else s.quest = s.ending;
-    if (QUESTS[s.quest].battle) { const a = shuffle(s, ATTRS.slice()); s.gatewright = { [a[0]]: 8, [a[1]]: 6, [a[2]]: 5 }; }
+    if (QUESTS[s.quest].battle) { const a = shuffle(s, ATTRS.slice()); s.gatewright = { [a[0]]: 7, [a[1]]: 5, [a[2]]: 4 }; }
     say(s, 'The portal hums. Quest: ' + QUESTS[s.quest].name + '. ' + QUESTS[s.quest].text, 'phase');
     return s;
   }
@@ -162,7 +162,7 @@
     for (const [k, v] of Object.entries(coins)) { p.tokens[k] -= v; s.supply[k] += v; }
   }
 
-  // Gear price: each attribute point above your starting 1 takes 1 off that colour. Gold covers any gap.
+  // Gear price: each attribute point takes 1 off that colour. Gold covers any gap.
   function gearPrice(p, card) {
     const a = attrs(p), coins = {}, need = {};
     let gold = 0;

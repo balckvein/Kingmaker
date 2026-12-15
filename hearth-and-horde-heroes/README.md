@@ -4,13 +4,12 @@ The multiplayer version: 2–4 heroes (players or computer) race to shut the por
 Open `index.html` in a browser, landscape. Balance check: `node sim.js 300` (bots play each other).
 
 ## Earning your stats
-Every hero starts with 1 in each attribute. Every number printed on a mob card, mercenary or quest is at least 2,
-so nothing can be taken until you have earned it.
+Every hero starts with 0 in each attribute, so nothing can be hunted until you have earned it with gear and trophies.
 
 ## A turn: exactly one action
 - **Take coins:** 3 different colours, or 2 of one colour if that pile still has 4+. Purse holds 10: if taking puts
   you over, give the extra back to the bank (Splendor's rule), which keeps coins moving so the table can't lock up.
-- **Buy one gear card** from the merchant row (or your held cards). Each attribute point above 1 takes 1 off that colour.
+- **Buy one gear card** from the merchant row (or your held cards). Each attribute point takes 1 off that colour.
 - **Hunt one mob card** whose requirements your attributes meet. No dice, nothing spent.
   *Rally:* if you are short by 1–2 points in total, pay 2 coins of that attribute's colour (gold fills in) per missing point.
 - **Hold one card** (face up, or blind from a mob deck) and take a gold coin. Max 3 held.
