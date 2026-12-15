@@ -505,3 +505,10 @@ html, body { overflow: clip; }
 .costc.have .chip { box-shadow: 0 0 0 3px var(--good), 0 1px 0 #0008; }
 .phone .costc.have .chip { box-shadow: 0 0 0 2px var(--good), 0 1px 0 #0008; }
 .costc.short .chip { box-shadow: 0 1px 0 #0008; }
+.evcost { display: inline-flex; gap: 2px; margin-left: 2px; }
+.evcost .chip { width: 22px; height: 22px; } .evcost .chip b { font-size: 11px; }
+.phone .evcost .chip { width: 15px; height: 15px; } .phone .evcost .chip b { font-size: 8px; }
+.phone .evcost .chip { width: 18px; height: 18px; } .phone .evcost .chip b { font-size: 10px; }
+.phone .history .ev .chip, .phone .history .evcost .chip { width: 22px; height: 22px; } .phone .history .ev .chip b { font-size: 11px; }
+.phone .history .ev .ava { width: 24px; height: 24px; font-size: 14px; }
+.phone .history .ev > svg { width: 16px; height: 16px; }

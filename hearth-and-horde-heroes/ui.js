@@ -170,7 +170,7 @@
     if (!p) return '';
     let body = '';
     if (e.what === 'take') body = IC.coins + e.colors.map((k) => chip(k, '')).join('') + (e.back && e.back.length ? `<span class="op">${IC.arrow}</span>` + e.back.map((k) => `<span class="gave">${chip(k, '−')}</span>`).join('') : '');
-    else if (e.what === 'buy') body = IC.cart + `<span class="evn">${esc(G.BY_ID[e.id].name)}</span>`;
+    else if (e.what === 'buy') { const c = G.BY_ID[e.id]; body = IC.cart + `<span class="evn">${esc(c.name)}</span>` + `<span class="evcost">${Object.entries(c.cost).map(([k, n]) => chip(k, n)).join('')}</span>`; }
     else if (e.what === 'hunt') { const c = G.BY_ID[e.id]; body = IC.weapon + `<span class="evn">${esc(c.name)}</span>` + (c.gems ? gem(c.gems) : '') + Object.entries(e.got || {}).map(([k, n]) => chip(k, '+' + n)).join('') + (c.stone ? stone() : ''); }
     else if (e.what === 'hold') body = IC.hold + (e.blind ? IC.card : `<span class="evn">${esc(G.BY_ID[e.id].name)}</span>`);
     else if (e.what === 'merc') body = IC.merc + `<span class="evn">${esc(G.BY_ID[e.id].name)}</span>` + gem(3);
