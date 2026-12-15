@@ -77,6 +77,8 @@
     CARDS.push({ id: nid++, kind: 'merc', name, req, gems: MERC_GEMS });
   }
   const BY_ID = Object.fromEntries(CARDS.map((c) => [c.id, c]));
+  // A fingerprint of the card list. Saved games carry it, so a save made with different cards is never loaded.
+  const CARDSET = (() => { let h = 0; for (const c of CARDS) for (const ch of c.kind + c.name + JSON.stringify(c.req || c.cost || '') + (c.gems || 0) + JSON.stringify(c.drop || '')) h = (Math.imul(h, 31) + ch.charCodeAt(0)) | 0; return 'c' + (h >>> 0).toString(36); })();
 
   // ── endings ──
   const QUESTS = {
@@ -112,7 +114,7 @@
     const n = heroes.length;
     const s = {
       seed: (o.seed === undefined ? Math.floor(Math.random() * 2 ** 31) : o.seed) | 0,
-      ending: o.ending || 'stone', quest: null, gatewright: null,
+      cardset: CARDSET, ending: o.ending || 'stone', quest: null, gatewright: null,
       players: heroes.map((h, i) => ({ name: h.name || 'Hero ' + (i + 1), bot: !!h.bot, color: ATTRS[i % 5],
         tokens: { iron: 0, hide: 0, feather: 0, rune: 0, grain: 0, gold: 0 }, gear: [], trophies: [], mercs: [], held: [], doneAt: null })),
       cur: 0, turn: 1, round: 1, finalRound: false, triggeredBy: null, over: false, ranking: null,
@@ -402,7 +404,18 @@
     return any.act === 'take' ? take(s, any.colors) : any.act === 'hold' ? hold(s, any.id) : any.act === 'buy' ? buy(s, any.id) : hunt(s, any.id);
   }
 
-  const api = { ATTRS, COLORS, COIN_OF, ATTR_OF, PURSE, HOLD_MAX, START, MERC_GEMS, CARDS, BY_ID, QUESTS, ENDINGS,
+  // Is this saved game usable with the current cards and rules?
+  function validSave(s) {
+    try {
+      if (!s || s.cardset !== CARDSET || !Array.isArray(s.players) || !s.supply || s.start === undefined || !QUESTS[s.quest]) return false;
+      const is = (id, kind) => BY_ID[id] && BY_ID[id].kind === kind;
+      const mobs = [1, 2, 3].flatMap((t) => s.rows[t].concat(s.decks[t]));
+      if (!mobs.every((id) => is(id, 'mob')) || !s.shop.concat(s.shopDeck).every((id) => is(id, 'gear')) || !s.mercRow.every((id) => is(id, 'merc'))) return false;
+      return s.players.every((p) => p.gear.every((id) => is(id, 'gear')) && p.trophies.every((id) => is(id, 'mob')) && p.mercs.every((id) => is(id, 'merc')) && p.held.every((id) => BY_ID[id]));
+    } catch (e) { return false; }
+  }
+
+  const api = { CARDSET, validSave, ATTRS, COLORS, COIN_OF, ATTR_OF, PURSE, HOLD_MAX, START, MERC_GEMS, CARDS, BY_ID, QUESTS, ENDINGS,
     newGame, P, attrs, overBy, autoBack, gems, stones, coinCount, cardCount, meets, shortBy, questDone, gearPrice, huntPlan,
     canTake, take, canBuy, buy, canHunt, hunt, canHold, hold, pass, legalMoves, botMove };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.HHH = api;

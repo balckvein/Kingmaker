@@ -274,7 +274,17 @@
   // ── render ──
   let showSetup = false, hideEnd = false, showHistory = false, tab = 'merc', lastHuman = null, lockUntil = 0;
   const needHandover = () => S && !S.over && !showSetup && !me().bot && S.players.filter((p) => !p.bot).length > 1 && lastHuman !== S.cur;
+  // If drawing the table ever fails, start over from the setup sheet instead of leaving a frozen screen.
+  let recovering = false;
   function render() {
+    try { draw(); recovering = false; }
+    catch (e) {
+      console.error(e);
+      if (recovering) throw e;
+      recovering = true; freshTable(); render();
+    }
+  }
+  function draw() {
     document.querySelector('.histbtn').innerHTML = IC.scroll;
     $('heroes').innerHTML = heroes();
     $('rows').innerHTML = rows();
@@ -363,13 +373,16 @@
   addEventListener('resize', fit);
   addEventListener('orientationchange', () => setTimeout(fit, 250));
 
+  // A sample table under the setup sheet, so the screen is never empty.
+  function freshTable() {
+    try { localStorage.removeItem(SAVE); } catch (e) { /* optional */ }
+    S = G.newGame({ seed: 12, heroes: [{ name: 'Bryn' }, { name: 'Ash', bot: true }, { name: 'Corra', bot: true }] });
+    showSetup = true; showHistory = false; hideEnd = false; sel = null; coins = []; back = []; lastHuman = null;
+  }
   function start(data) {
     S = data && data.state;
     if (!S) { try { S = JSON.parse(localStorage.getItem(SAVE)); } catch (e) { S = null; } }
-    if (!S || !S.players || !S.supply || S.start === undefined) {
-      S = G.newGame({ seed: 12, heroes: [{ name: 'Bryn' }, { name: 'Ash', bot: true }, { name: 'Corra', bot: true }] });
-      showSetup = true;
-    }
+    if (!G.validSave(S)) freshTable();
     fit(); render();
   }
   const hot = window.claude && window.claude.hot;
