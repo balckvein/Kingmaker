@@ -67,10 +67,10 @@
     });
   }
   GEAR_DEF.push(
-    ['Longsword', 'weapon', { str: 2 }, { iron: 4, hide: 2, grain: 2 }], ['Rapier', 'weapon', { dex: 2 }, { hide: 4, feather: 2, iron: 2 }],
-    ['Winged Boots', 'trinket', { spd: 2 }, { feather: 4, rune: 2, hide: 2 }], ['Flame Staff', 'spell', { wis: 2 }, { rune: 4, grain: 2, feather: 2 }],
-    ['Chainmail', 'armor', { hp: 2 }, { grain: 4, iron: 2, rune: 2 }], ['Hunting Bow', 'weapon', { dex: 1, spd: 1 }, { hide: 3, feather: 3, grain: 1 }],
-    ['Gauntlets', 'armor', { str: 1, wis: 1 }, { iron: 3, rune: 3, hide: 1 }], ['Ranger Cloak', 'armor', { hp: 1, dex: 1 }, { grain: 3, hide: 3, feather: 1 }],
+    ['Longsword', 'weapon', { str: 2 }, { iron: 4, hide: 2 }], ['Rapier', 'weapon', { dex: 2 }, { hide: 4, feather: 2 }],
+    ['Winged Boots', 'trinket', { spd: 2 }, { feather: 4, rune: 2 }], ['Flame Staff', 'spell', { wis: 2 }, { rune: 4, grain: 2 }],
+    ['Chainmail', 'armor', { hp: 2 }, { grain: 4, iron: 2 }], ['Hunting Bow', 'weapon', { dex: 1, spd: 1 }, { hide: 3, feather: 2 }],
+    ['Gauntlets', 'armor', { str: 1, wis: 1 }, { iron: 3, rune: 2 }], ['Ranger Cloak', 'armor', { hp: 1, dex: 1 }, { grain: 3, hide: 2 }],
   );
   // Relics: the merchant's top tier. +2 to one stat, +1 to another, and portal gems, for about 10 coins.
   const RELIC_DEF = [

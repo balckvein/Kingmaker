@@ -40,7 +40,7 @@ Every mob gives loot to one attribute: usually +1, sometimes +2 (2 of 20 Vermin,
 many cheap Vermin and a few Brutes and Horrors drop coins instead (from the bank, up to your purse limit).
 Coins only buy gear from the merchant, where each stat point takes 1 off that colour.
 
-The merchant's deck: 40 gear cards give +1 to one stat for 3 coins; 8 doubles (+2, or +1 to two stats) cost 7–8;
+The merchant's deck: 40 gear cards give +1 to one stat for 3 coins; 8 doubles (+2, or +1 to two stats) cost 5–6;
 10 relics give +2 to one stat, +1 to another and 2 portal gems for 10 coins. Relics are shuffled in below the
 first dozen cards, so they appear from mid-game. Brutes give 3–5 gems and Horrors 7–9, with tougher requirements.
 If two full rounds pass where every hero only swaps coins at a full purse, the game ends there.
